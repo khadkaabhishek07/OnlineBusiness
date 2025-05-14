@@ -1,0 +1,66 @@
+## Build results
+bin/
+obj/
+out/
+
+## User-specific files
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+
+## Rider / VSCode / VS settings
+.idea/
+.vscode/
+*.code-workspace
+
+## VS temporary files
+.vs/
+*.dbmdl
+*.dbproj.schemaview
+*.pdb
+*.cache
+*.log
+*.tlog
+*.ilk
+
+## Others
+*.ncrunch*
+_ReSharper*/
+*.DotSettings.user
+
+## Dependency packages
+packages/
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## ASP.NET Scaffolding
+ScaffoldingReadMe.txt
+
+## Publish results
+wwwroot/
+*.Publish.xml
+
+## Docker
+docker-compose.override.yml
+docker-compose.*
+.dockerignore
+
+## Environment files
+.env
+*.env
+secrets.json
+
+## Logs
+*.log
+
+## Backup & Reports
+*.bak
+*.sql
+TestResults/
+CoverageReports/
+
+

@@ -1,0 +1,52 @@
+﻿using AutoMapper;
+using InventoryManagement.DTOs.Auth;
+using InventoryManagement.DTOs.Categories;
+using InventoryManagement.DTOs.Dashboard;
+using InventoryManagement.DTOs.Items;
+using InventoryManagement.DTOs.Sales;
+using InventoryManagement.DTOs.Stores;
+using InventoryManagement.DTOs.Users;
+using InventoryManagement.Models;
+
+namespace InventoryManagement.Extensions
+{
+    public class MappingProfile : Profile
+    {
+        public MappingProfile()
+        {
+            // Auth mappings
+            CreateMap<RegisterDto, User>();
+            CreateMap<User, AuthResponseDto>();
+
+            // User mappings
+            CreateMap<User, UserDto>();
+
+            // Store mappings
+            CreateMap<StoreCreateDto, Store>();
+            CreateMap<Store, StoreDto>();
+
+            // Category mappings
+            CreateMap<CategoryCreateDto, Category>();
+            CreateMap<Category, CategoryDto>();
+
+            // Item mappings
+            CreateMap<ItemCreateDto, Item>();
+            CreateMap<ItemUpdateDto, Item>();
+            CreateMap<Item, ItemDto>()
+                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category.Name));
+
+            // Sale mappings
+            CreateMap<Sale, SaleResponseDto>()
+                .ForMember(dest => dest.StoreName, opt => opt.MapFrom(src => src.Store.Name))
+                .ForMember(dest => dest.CustomerName, opt => opt.MapFrom(src => $"{src.Customer.FirstName} {src.Customer.LastName}"))
+                .ForMember(dest => dest.SellerName, opt => opt.MapFrom(src => $"{src.Seller.FirstName} {src.Seller.LastName}"));
+
+            CreateMap<SaleItem, SaleItemResponseDto>()
+                .ForMember(dest => dest.ItemName, opt => opt.MapFrom(src => src.Item.Name));
+
+            // Dashboard mappings
+            CreateMap<Category, CategoryItemCountDto>()
+                .ForMember(dest => dest.ItemCount, opt => opt.MapFrom(src => src.Items.Count));
+        }
+    }
+}
