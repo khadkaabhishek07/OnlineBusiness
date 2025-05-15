@@ -63,6 +63,7 @@ namespace InventoryManagement.Services.Customers
                 FirstName = customerDto.FirstName,
                 LastName = customerDto.LastName,
                 PhoneNumber = customerDto.PhoneNumber,
+                Address = customerDto.Address
                 // You might want to add address to User model or create a separate Address table
             };
 
