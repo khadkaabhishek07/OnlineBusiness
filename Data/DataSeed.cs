@@ -13,7 +13,7 @@ namespace InventoryManagement.Data
             var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
             // Seed roles
-            string[] roleNames = { "Admin", "Owner", "User" };
+            string[] roleNames = { "Admin", "Owner", "User", "Customer" };
             foreach (var roleName in roleNames)
             {
                 if (!await roleManager.RoleExistsAsync(roleName))

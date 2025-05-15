@@ -4,7 +4,6 @@ using InventoryManagement.DTOs.Sales;
 using InventoryManagement.Models;
 using InventoryManagement.Services.Items;
 using InventoryManagement.Services.Stores;
-using InventoryManagement.Services.Customers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -18,22 +17,19 @@ namespace InventoryManagement.Services.Sales
         private readonly UserManager<User> _userManager;
         private readonly IStoreService _storeService;
         private readonly IItemService _itemService;
-        private readonly CustomerService _customerService; // Add this
 
         public SaleService(
             ApplicationDbContext context,
             IMapper mapper,
             UserManager<User> userManager,
             IStoreService storeService,
-            IItemService itemService,
-            CustomerService customerService) // Add this
+            IItemService itemService)
         {
             _context = context;
             _mapper = mapper;
             _userManager = userManager;
             _storeService = storeService;
             _itemService = itemService;
-            _customerService = customerService; // Add this
         }
 
         public async Task<SaleResponseDto> CreateSale(SaleCreateDto saleDto, ClaimsPrincipal userPrincipal)
@@ -54,13 +50,6 @@ namespace InventoryManagement.Services.Sales
                 throw new KeyNotFoundException("Customer not found");
             }
 
-            // Verify customer belongs to the store
-            if (!await _customerService.IsCustomerInStoreAsync(saleDto.CustomerId, saleDto.StoreId))
-            {
-                throw new InvalidOperationException("The customer does not belong to this store");
-            }
-
-            // Rest of your existing CreateSale implementation remains the same
             // Create sale
             var sale = new Sale
             {
@@ -79,6 +68,7 @@ namespace InventoryManagement.Services.Sales
             {
                 // Verify the item exists and belongs to the store
                 var item = await _context.Items
+                    .Include(i => i.Category)
                     .FirstOrDefaultAsync(i => i.Id == itemDto.ItemId && i.StoreId == saleDto.StoreId);
 
                 if (item == null)
@@ -106,7 +96,8 @@ namespace InventoryManagement.Services.Sales
                     ItemId = item.Id,
                     Quantity = itemDto.Quantity,
                     UnitPrice = unitPrice,
-                    TotalPrice = totalPrice
+                    TotalPrice = totalPrice,
+                    Item = item // Ensure item is attached
                 };
 
                 saleItems.Add(saleItem);
@@ -118,10 +109,10 @@ namespace InventoryManagement.Services.Sales
             _context.Sales.Add(sale);
             await _context.SaveChangesAsync();
 
+            // Reload the sale with all included relationships
             return await GetSaleById(sale.Id, userPrincipal);
         }
 
-        // Rest of your existing methods remain unchanged
         public async Task<IEnumerable<SaleResponseDto>> GetSalesByStore(Guid storeId, ClaimsPrincipal userPrincipal)
         {
             // Verify the user owns the store
@@ -129,13 +120,38 @@ namespace InventoryManagement.Services.Sales
 
             var sales = await _context.Sales
                 .Where(s => s.StoreId == storeId)
+                .Include(s => s.Store)
                 .Include(s => s.Customer)
                 .Include(s => s.Seller)
                 .Include(s => s.SaleItems)
                     .ThenInclude(si => si.Item)
+                        .ThenInclude(i => i.Category)
+                .OrderByDescending(s => s.SaleDate)
                 .ToListAsync();
 
-            return _mapper.Map<IEnumerable<SaleResponseDto>>(sales);
+            return sales.Select(s => new SaleResponseDto
+            {
+                Id = s.Id,
+                SaleDate = s.SaleDate,
+                TotalAmount = s.TotalAmount,
+                Notes = s.Notes,
+                StoreId = s.StoreId,
+                StoreName = s.Store.Name,
+                CustomerId = s.CustomerId,
+                CustomerName = $"{s.Customer.FirstName} {s.Customer.LastName}",
+                SellerId = s.SellerId,
+                SellerName = $"{s.Seller.FirstName} {s.Seller.LastName}",
+                Items = s.SaleItems.Select(si => new SaleItemResponseDto
+                {
+                    ItemId = si.ItemId,
+                    ItemName = si.Item.Name,
+                    ItemDescription = si.Item.Description,
+                    CategoryName = si.Item.Category?.Name,
+                    Quantity = si.Quantity,
+                    UnitPrice = si.UnitPrice,
+                    TotalPrice = si.TotalPrice
+                }).ToList()
+            });
         }
 
         public async Task<SaleResponseDto> GetSaleById(Guid id, ClaimsPrincipal userPrincipal)
@@ -146,6 +162,7 @@ namespace InventoryManagement.Services.Sales
                 .Include(s => s.Seller)
                 .Include(s => s.SaleItems)
                     .ThenInclude(si => si.Item)
+                        .ThenInclude(i => i.Category)
                 .FirstOrDefaultAsync(s => s.Id == id);
 
             if (sale == null)
@@ -156,7 +173,29 @@ namespace InventoryManagement.Services.Sales
             // Verify the user owns the store
             await _storeService.GetStoreById(sale.StoreId, userPrincipal);
 
-            return _mapper.Map<SaleResponseDto>(sale);
+            return new SaleResponseDto
+            {
+                Id = sale.Id,
+                SaleDate = sale.SaleDate,
+                TotalAmount = sale.TotalAmount,
+                Notes = sale.Notes,
+                StoreId = sale.StoreId,
+                StoreName = sale.Store.Name,
+                CustomerId = sale.CustomerId,
+                CustomerName = $"{sale.Customer.FirstName} {sale.Customer.LastName}",
+                SellerId = sale.SellerId,
+                SellerName = $"{sale.Seller.FirstName} {sale.Seller.LastName}",
+                Items = sale.SaleItems.Select(si => new SaleItemResponseDto
+                {
+                    ItemId = si.ItemId,
+                    ItemName = si.Item.Name,
+                    ItemDescription = si.Item.Description,
+                    CategoryName = si.Item.Category?.Name,
+                    Quantity = si.Quantity,
+                    UnitPrice = si.UnitPrice,
+                    TotalPrice = si.TotalPrice
+                }).ToList()
+            };
         }
 
         public async Task DeleteSale(Guid id, ClaimsPrincipal userPrincipal)
