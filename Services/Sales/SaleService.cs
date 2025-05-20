@@ -61,6 +61,7 @@ namespace InventoryManagement.Services.Sales
             };
 
             decimal totalAmount = 0;
+            decimal totalCost = 0; // Track total cost for potential profit analysis
             var saleItems = new List<SaleItem>();
 
             // Process each item in the sale
@@ -89,6 +90,7 @@ namespace InventoryManagement.Services.Sales
                 var unitPrice = item.Price;
                 var totalPrice = unitPrice * itemDto.Quantity;
                 totalAmount += totalPrice;
+                totalCost += item.CostPrice * itemDto.Quantity; // Add to total cost
 
                 // Create sale item
                 var saleItem = new SaleItem
@@ -149,7 +151,10 @@ namespace InventoryManagement.Services.Sales
                     CategoryName = si.Item.Category?.Name,
                     Quantity = si.Quantity,
                     UnitPrice = si.UnitPrice,
-                    TotalPrice = si.TotalPrice
+                    TotalPrice = si.TotalPrice,
+                    CostPrice = si.Item.CostPrice, // Add this
+                    ProfitMarginPercentage = si.Item.ProfitMarginPercentage, // Add this
+                    StorageLocation = si.Item.StorageLocation // Add this
                 }).ToList()
             });
         }
@@ -193,7 +198,10 @@ namespace InventoryManagement.Services.Sales
                     CategoryName = si.Item.Category?.Name,
                     Quantity = si.Quantity,
                     UnitPrice = si.UnitPrice,
-                    TotalPrice = si.TotalPrice
+                    TotalPrice = si.TotalPrice,
+                    CostPrice = si.Item.CostPrice, // Add this
+                    ProfitMarginPercentage = si.Item.ProfitMarginPercentage, // Add this
+                    StorageLocation = si.Item.StorageLocation // Add this
                 }).ToList()
             };
         }
@@ -227,5 +235,6 @@ namespace InventoryManagement.Services.Sales
             _context.Sales.Remove(sale);
             await _context.SaveChangesAsync();
         }
+
     }
 }

@@ -1,4 +1,6 @@
-﻿namespace InventoryManagement.DTOs.Items
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace InventoryManagement.DTOs.Items
 {
     public class ItemDto
     {
@@ -6,8 +8,11 @@
         public string Name { get; set; }
         public string Description { get; set; }
         public decimal Price { get; set; }
+        public decimal CostPrice { get; set; } // Add this
+        public decimal ProfitMarginPercentage { get; set; } // Add this
         public int Quantity { get; set; }
         public int LowStockThreshold { get; set; }
+        public int StorageLocation { get; set; } // Add this
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public Guid CategoryId { get; set; }
@@ -17,22 +22,64 @@
 
     public class ItemCreateDto
     {
+        [Required]
         public string Name { get; set; }
+
         public string Description { get; set; }
-        public decimal Price { get; set; }
+
+        [Required]
+        [Range(0, double.MaxValue)]
+        public decimal CostPrice { get; set; }
+
+        [Required]
+        [Range(0, 100)]
+        public decimal ProfitMarginPercentage { get; set; }
+
+        [Required]
+        [Range(0, int.MaxValue)]
         public int Quantity { get; set; }
+
+        [Range(0, int.MaxValue)]
         public int LowStockThreshold { get; set; } = 5;
+
+        [Required]
+        [Range(1, int.MaxValue)]
+        public int StorageLocation { get; set; }
+
+        [Required]
         public Guid CategoryId { get; set; }
+
+        [Required]
         public Guid StoreId { get; set; }
     }
 
     public class ItemUpdateDto
     {
+        [Required]
         public string Name { get; set; }
+
         public string Description { get; set; }
-        public decimal Price { get; set; }
+
+        [Required]
+        [Range(0, double.MaxValue)]
+        public decimal CostPrice { get; set; }
+
+        [Required]
+        [Range(0, 100)]
+        public decimal ProfitMarginPercentage { get; set; }
+
+        [Required]
+        [Range(0, int.MaxValue)]
         public int Quantity { get; set; }
+
+        [Range(0, int.MaxValue)]
         public int LowStockThreshold { get; set; } = 5;
+
+        [Required]
+        [Range(1, int.MaxValue)]
+        public int StorageLocation { get; set; }
+
+        [Required]
         public Guid CategoryId { get; set; }
     }
 }

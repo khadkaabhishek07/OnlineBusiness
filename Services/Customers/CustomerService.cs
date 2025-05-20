@@ -63,7 +63,8 @@ namespace InventoryManagement.Services.Customers
                 FirstName = customerDto.FirstName,
                 LastName = customerDto.LastName,
                 PhoneNumber = customerDto.PhoneNumber,
-                Address = customerDto.Address
+                Address = customerDto.Address,
+                DateOfBirth = customerDto.DateOfBirth
                 // You might want to add address to User model or create a separate Address table
             };
 
@@ -111,6 +112,50 @@ namespace InventoryManagement.Services.Customers
         {
             return await _context.StoreCustomers
                 .AnyAsync(sc => sc.CustomerId == customerId && sc.StoreId == storeId);
+        }
+
+        public async Task<List<User>> GetCustomersWithUpcomingBirthdaysAsync(Guid storeId, string storeOwnerId, int daysInAdvance = 30)
+        {
+            // Verify the store exists and the user is the owner
+            var store = await _context.Stores.FirstOrDefaultAsync(s => s.Id == storeId && s.OwnerId == storeOwnerId);
+            if (store == null)
+            {
+                throw new InvalidOperationException("Store not found or you're not the owner");
+            }
+
+            var today = DateTime.Today;
+            var targetDate = today.AddDays(daysInAdvance);
+
+            // For dates that wrap around to next year
+            var nextYear = today.Year + 1;
+
+            var customers = await _context.StoreCustomers
+                .Where(sc => sc.StoreId == storeId)
+                .Include(sc => sc.Customer)
+                .Select(sc => sc.Customer)
+                .Where(c => c.DateOfBirth.HasValue)
+                .ToListAsync();
+
+            // Filter and sort in memory due to EF Core limitations with date operations
+            return customers
+                .Where(c =>
+                {
+                    var dob = c.DateOfBirth.Value;
+                    var thisYearDob = new DateTime(today.Year, dob.Month, dob.Day);
+                    var nextYearDob = new DateTime(nextYear, dob.Month, dob.Day);
+
+                    return (thisYearDob >= today && thisYearDob <= targetDate) ||
+                           (nextYearDob <= targetDate && dob.Month == 1); // Handle January birthdays
+                })
+                .OrderBy(c =>
+                {
+                    var dob = c.DateOfBirth.Value;
+                    var thisYearDob = new DateTime(today.Year, dob.Month, dob.Day);
+                    return thisYearDob < today
+                        ? new DateTime(nextYear, dob.Month, dob.Day) // Next year's date
+                        : thisYearDob;
+                })
+                .ToList();
         }
     }
 }

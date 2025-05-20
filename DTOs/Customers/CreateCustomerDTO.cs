@@ -19,5 +19,8 @@ namespace InventoryManagement.DTOs.Customers
         public string PhoneNumber { get; set; }
 
         public string Address { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? DateOfBirth { get; set; }
     }
 }

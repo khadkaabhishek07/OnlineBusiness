@@ -23,6 +23,9 @@
         public int Quantity { get; set; }
         public decimal UnitPrice { get; set; }
         public decimal TotalPrice { get; set; }
+        public decimal CostPrice { get; set; } // Add this
+        public decimal ProfitMarginPercentage { get; set; } // Add this
+        public int StorageLocation { get; set; } // Add this
     }
 
     public class SaleResponseDto

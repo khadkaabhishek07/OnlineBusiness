@@ -64,5 +64,25 @@ namespace InventoryManagement.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
+        [HttpGet("{storeId}/upcoming-birthdays")]
+        public async Task<IActionResult> GetCustomersWithUpcomingBirthdays(Guid storeId, [FromQuery] int daysInAdvance = 30)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null)
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                var customers = await _customerService.GetCustomersWithUpcomingBirthdaysAsync(storeId, currentUser.Id, daysInAdvance);
+                return Ok(customers);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }

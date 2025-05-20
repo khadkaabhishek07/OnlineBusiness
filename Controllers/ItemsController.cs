@@ -2,6 +2,7 @@
 using InventoryManagement.Services.Items;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace InventoryManagement.Controllers
 {
@@ -64,6 +65,13 @@ namespace InventoryManagement.Controllers
         {
             await _itemService.DeleteItem(id, User);
             return NoContent();
+        }
+
+        [HttpGet("storage-locations/{storeId}")]
+        public async Task<ActionResult<IEnumerable<int>>> GetUsedStorageLocations(Guid storeId)
+        {
+            var locations = await _itemService.GetUsedStorageLocations(storeId, User);
+            return Ok(locations);
         }
     }
 }

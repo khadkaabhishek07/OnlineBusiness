@@ -12,5 +12,7 @@ namespace InventoryManagement.Services.Items
         Task<ItemDto> UpdateItem(Guid id, ItemUpdateDto itemDto, ClaimsPrincipal user);
         Task DeleteItem(Guid id, ClaimsPrincipal user);
         Task<IEnumerable<ItemDto>> GetLowStockItems(Guid storeId, ClaimsPrincipal user);
+        Task<IEnumerable<int>> GetUsedStorageLocations(Guid storeId, ClaimsPrincipal user);
+
     }
 }
