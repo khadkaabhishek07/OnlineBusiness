@@ -14,5 +14,20 @@ namespace InventoryManagement.Services.Items
         Task<IEnumerable<ItemDto>> GetLowStockItems(Guid storeId, ClaimsPrincipal user);
         Task<IEnumerable<int>> GetUsedStorageLocations(Guid storeId, ClaimsPrincipal user);
 
+        Task<IEnumerable<ItemDto>> SearchItems(
+            Guid storeId,
+            string searchTerm,
+            string productType,
+            string categoryId,
+            Dictionary<string, string> attributes,
+            ClaimsPrincipal user);
+
+        Task<IEnumerable<ItemDto>> FilterItems(
+            Guid storeId,
+            string productType,
+            string categoryId,
+            Dictionary<string, string> attributes,
+            ClaimsPrincipal user);
+
     }
 }

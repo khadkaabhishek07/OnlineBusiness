@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using InventoryManagement.DTOs.Auth;
+using InventoryManagement.DTOs.AttributeDefinitions;
 using InventoryManagement.DTOs.Categories;
 using InventoryManagement.DTOs.Dashboard;
 using InventoryManagement.DTOs.Items;
@@ -7,11 +8,18 @@ using InventoryManagement.DTOs.Sales;
 using InventoryManagement.DTOs.Stores;
 using InventoryManagement.DTOs.Users;
 using InventoryManagement.Models;
+using System.Text.Json;
 
 namespace InventoryManagement.Extensions
 {
     public class MappingProfile : Profile
     {
+        private readonly JsonSerializerOptions _jsonOptions = new()
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            WriteIndented = true
+        };
+
         public MappingProfile()
         {
             // Auth mappings
@@ -33,7 +41,9 @@ namespace InventoryManagement.Extensions
             CreateMap<ItemCreateDto, Item>();
             CreateMap<ItemUpdateDto, Item>();
             CreateMap<Item, ItemDto>()
-                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category.Name));
+                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category.Name))
+                .ForMember(dest => dest.Attributes, opt => opt.MapFrom(src =>
+                    src.Attributes.ToDictionary(a => a.AttributeName, a => a.AttributeValue)));
 
             // Sale mappings
             CreateMap<Sale, SaleResponseDto>()
@@ -47,6 +57,16 @@ namespace InventoryManagement.Extensions
             // Dashboard mappings
             CreateMap<Category, CategoryItemCountDto>()
                 .ForMember(dest => dest.ItemCount, opt => opt.MapFrom(src => src.Items.Count));
+
+            // Attribute Definition mappings
+            CreateMap<AttributeDefinition, AttributeDefinitionDto>()
+                .ForMember(dest => dest.PossibleValues,
+                    opt => opt.MapFrom(src => JsonSerializer.Deserialize<List<string>>(src.PossibleValues ?? "[]", _jsonOptions)));
+
+            CreateMap<AttributeDefinitionDto, AttributeDefinition>()
+                .ForMember(dest => dest.PossibleValues,
+                    opt => opt.MapFrom(src => JsonSerializer.Serialize(src.PossibleValues, _jsonOptions)))
+                .ForMember(dest => dest.Store, opt => opt.Ignore());
         }
     }
 }

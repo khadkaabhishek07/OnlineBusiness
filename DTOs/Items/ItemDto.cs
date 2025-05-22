@@ -2,24 +2,28 @@
 
 namespace InventoryManagement.DTOs.Items
 {
+    // ItemDto.cs
     public class ItemDto
     {
         public Guid Id { get; set; }
         public string Name { get; set; }
         public string Description { get; set; }
         public decimal Price { get; set; }
-        public decimal CostPrice { get; set; } // Add this
-        public decimal ProfitMarginPercentage { get; set; } // Add this
+        public decimal CostPrice { get; set; }
+        public decimal ProfitMarginPercentage { get; set; }
         public int Quantity { get; set; }
         public int LowStockThreshold { get; set; }
-        public int StorageLocation { get; set; } // Add this
+        public int StorageLocation { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public Guid CategoryId { get; set; }
         public Guid StoreId { get; set; }
         public string CategoryName { get; set; }
+        public string ProductType { get; set; }
+        public Dictionary<string, string> Attributes { get; set; } = new Dictionary<string, string>();
     }
 
+    // ItemCreateDto.cs
     public class ItemCreateDto
     {
         [Required]
@@ -51,8 +55,14 @@ namespace InventoryManagement.DTOs.Items
 
         [Required]
         public Guid StoreId { get; set; }
+
+        [Required]
+        public string ProductType { get; set; }
+
+        public Dictionary<string, string> Attributes { get; set; } = new Dictionary<string, string>();
     }
 
+    // ItemUpdateDto.cs
     public class ItemUpdateDto
     {
         [Required]
@@ -81,5 +91,10 @@ namespace InventoryManagement.DTOs.Items
 
         [Required]
         public Guid CategoryId { get; set; }
+
+        [Required]
+        public string ProductType { get; set; }
+
+        public Dictionary<string, string> Attributes { get; set; } = new Dictionary<string, string>();
     }
 }

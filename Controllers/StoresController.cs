@@ -51,5 +51,13 @@ namespace InventoryManagement.Controllers
             await _storeService.DeleteStore(id, User);
             return NoContent();
         }
+
+        // In StoresController
+        [HttpGet("{id}/details")]
+        public async Task<ActionResult<StoreDetailsDto>> GetStoreDetails(Guid id)
+        {
+            var store = await _storeService.GetStoreDetailsById(id, User);
+            return Ok(store);
+        }
     }
 }

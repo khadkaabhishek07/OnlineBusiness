@@ -11,5 +11,7 @@ namespace InventoryManagement.Services.Stores
         Task<StoreDto> UpdateStore(Guid id, StoreCreateDto storeDto, ClaimsPrincipal user);
         Task DeleteStore(Guid id, ClaimsPrincipal user);
         Task<bool> IsStoreOwner(Guid storeId, ClaimsPrincipal userPrincipal);
+        Task<StoreDetailsDto> GetStoreDetailsById(Guid id, ClaimsPrincipal user);
+
     }
 }

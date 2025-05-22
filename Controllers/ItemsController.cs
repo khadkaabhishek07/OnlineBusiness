@@ -73,5 +73,28 @@ namespace InventoryManagement.Controllers
             var locations = await _itemService.GetUsedStorageLocations(storeId, User);
             return Ok(locations);
         }
+
+        [HttpGet("search/{storeId}")]
+        public async Task<ActionResult<IEnumerable<ItemDto>>> SearchItems(
+            Guid storeId,
+            [FromQuery] string searchTerm,
+            [FromQuery] string productType = null,
+            [FromQuery] string categoryId = null,
+            [FromQuery] Dictionary<string, string> attributes = null)
+        {
+            var items = await _itemService.SearchItems(storeId, searchTerm, productType, categoryId, attributes, User);
+            return Ok(items);
+        }
+
+        [HttpGet("filter/{storeId}")]
+        public async Task<ActionResult<IEnumerable<ItemDto>>> FilterItems(
+            Guid storeId,
+            [FromQuery] string productType = null,
+            [FromQuery] string categoryId = null,
+            [FromQuery] Dictionary<string, string> attributes = null)
+        {
+            var items = await _itemService.FilterItems(storeId, productType, categoryId, attributes, User);
+            return Ok(items);
+        }
     }
 }

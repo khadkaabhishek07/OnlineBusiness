@@ -14,6 +14,9 @@ using InventoryManagement.Services.Stores;
 using InventoryManagement.Services.Sales;
 using InventoryManagement.Services.Dashboard;
 using InventoryManagement.Services.Customers;
+using InventoryManagement.Services.AttributeDefinitions;
+using System.Text.Json.Serialization;
+using System.Text.Json;
 //using InventoryManagement.Services.Users;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -75,12 +78,13 @@ builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IItemService, ItemService>();
 builder.Services.AddScoped<ISaleService, SaleService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IAttributeDefinitionService, AttributeDefinitionService>();
 builder.Services.AddScoped<CustomerService>();
 builder.Services.AddHttpContextAccessor();
 //builder.Services.AddScoped<IUserService, UserService>();
 
 // Add AutoMapper
-builder.Services.AddAutoMapper(typeof(MappingProfile).Assembly);
+builder.Services.AddAutoMapper(typeof(MappingProfile));
 
 // Add CORS policy
 builder.Services.AddCors(options =>
@@ -93,7 +97,26 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddControllers();
+// Configure JSON options (shared with mappings)
+var jsonOptions = new JsonSerializerOptions
+{
+    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    DictionaryKeyPolicy = JsonNamingPolicy.CamelCase,
+    WriteIndented = true,
+    ReferenceHandler = ReferenceHandler.IgnoreCycles
+};
+
+builder.Services.AddSingleton(jsonOptions); // Make available for DI
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = jsonOptions.PropertyNamingPolicy;
+        options.JsonSerializerOptions.DictionaryKeyPolicy = jsonOptions.DictionaryKeyPolicy;
+        options.JsonSerializerOptions.WriteIndented = jsonOptions.WriteIndented;
+        options.JsonSerializerOptions.ReferenceHandler = jsonOptions.ReferenceHandler;
+    });
+
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>

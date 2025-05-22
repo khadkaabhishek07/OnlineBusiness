@@ -47,7 +47,7 @@ namespace InventoryManagement.Services.Items
                 throw new InvalidOperationException("An item already exists at this storage location in the store");
             }
 
-            // Calculate selling price based on cost price and profit margin
+            // Calculate selling price
             var sellingPrice = itemDto.CostPrice * (1 + (itemDto.ProfitMarginPercentage / 100));
 
             var item = new Item
@@ -56,18 +56,29 @@ namespace InventoryManagement.Services.Items
                 Description = itemDto.Description,
                 CostPrice = itemDto.CostPrice,
                 ProfitMarginPercentage = itemDto.ProfitMarginPercentage,
-                Price = Math.Round(sellingPrice, 2), // Round to 2 decimal places
+                Price = Math.Round(sellingPrice, 2),
                 Quantity = itemDto.Quantity,
                 LowStockThreshold = itemDto.LowStockThreshold,
                 StorageLocation = itemDto.StorageLocation,
                 CategoryId = itemDto.CategoryId,
-                StoreId = itemDto.StoreId
+                StoreId = itemDto.StoreId,
+                ProductType = itemDto.ProductType
             };
+
+            // Add attributes
+            foreach (var attribute in itemDto.Attributes)
+            {
+                item.Attributes.Add(new ItemAttribute
+                {
+                    AttributeName = attribute.Key,
+                    AttributeValue = attribute.Value
+                });
+            }
 
             _context.Items.Add(item);
             await _context.SaveChangesAsync();
 
-            return _mapper.Map<ItemDto>(item);
+            return await GetItemById(item.Id, userPrincipal);
         }
 
         public async Task<ItemDto> UpdateItem(Guid id, ItemUpdateDto itemDto, ClaimsPrincipal userPrincipal)
@@ -75,6 +86,7 @@ namespace InventoryManagement.Services.Items
             var item = await _context.Items
                 .Include(i => i.Category)
                 .Include(i => i.Store)
+                .Include(i => i.Attributes)
                 .FirstOrDefaultAsync(i => i.Id == id);
 
             if (item == null)
@@ -85,7 +97,7 @@ namespace InventoryManagement.Services.Items
             // Verify the user owns the store
             await _storeService.GetStoreById(item.StoreId, userPrincipal);
 
-            // Check if new storage location is unique within the store (if changed)
+            // Check if new storage location is unique
             if (item.StorageLocation != itemDto.StorageLocation)
             {
                 var existingItem = await _context.Items
@@ -99,14 +111,14 @@ namespace InventoryManagement.Services.Items
                 }
             }
 
-            // Calculate new selling price if cost price or profit margin changed
+            // Calculate new selling price if needed
             if (item.CostPrice != itemDto.CostPrice || item.ProfitMarginPercentage != itemDto.ProfitMarginPercentage)
             {
                 var sellingPrice = itemDto.CostPrice * (1 + (itemDto.ProfitMarginPercentage / 100));
                 item.Price = Math.Round(sellingPrice, 2);
             }
 
-            // Update other properties
+            // Update properties
             item.Name = itemDto.Name;
             item.Description = itemDto.Description;
             item.CostPrice = itemDto.CostPrice;
@@ -115,11 +127,51 @@ namespace InventoryManagement.Services.Items
             item.LowStockThreshold = itemDto.LowStockThreshold;
             item.StorageLocation = itemDto.StorageLocation;
             item.CategoryId = itemDto.CategoryId;
+            item.ProductType = itemDto.ProductType;
             item.UpdatedAt = DateTime.UtcNow;
+
+            // Update attributes
+            _context.ItemAttributes.RemoveRange(item.Attributes);
+            foreach (var attribute in itemDto.Attributes)
+            {
+                item.Attributes.Add(new ItemAttribute
+                {
+                    AttributeName = attribute.Key,
+                    AttributeValue = attribute.Value
+                });
+            }
 
             await _context.SaveChangesAsync();
 
-            return _mapper.Map<ItemDto>(item);
+            return await GetItemById(item.Id, userPrincipal);
+        }
+
+        // Update GetItemById to include attributes
+        public async Task<ItemDto> GetItemById(Guid id, ClaimsPrincipal userPrincipal)
+        {
+            var item = await _context.Items
+                .Include(i => i.Category)
+                .Include(i => i.Store)
+                .Include(i => i.Attributes)
+                .FirstOrDefaultAsync(i => i.Id == id);
+
+            if (item == null)
+            {
+                throw new KeyNotFoundException("Item not found");
+            }
+
+            // Verify the user owns the store
+            await _storeService.GetStoreById(item.StoreId, userPrincipal);
+
+            var itemDto = _mapper.Map<ItemDto>(item);
+
+            // Map attributes to dictionary
+            foreach (var attribute in item.Attributes)
+            {
+                itemDto.Attributes[attribute.AttributeName] = attribute.AttributeValue;
+            }
+
+            return itemDto;
         }
         public async Task<IEnumerable<ItemDto>> GetItemsByStore(Guid storeId, ClaimsPrincipal userPrincipal)
         {
@@ -147,23 +199,7 @@ namespace InventoryManagement.Services.Items
             return _mapper.Map<IEnumerable<ItemDto>>(items);
         }
 
-        public async Task<ItemDto> GetItemById(Guid id, ClaimsPrincipal userPrincipal)
-        {
-            var item = await _context.Items
-                .Include(i => i.Category)
-                .Include(i => i.Store)
-                .FirstOrDefaultAsync(i => i.Id == id);
-
-            if (item == null)
-            {
-                throw new KeyNotFoundException("Item not found");
-            }
-
-            // Verify the user owns the store
-            await _storeService.GetStoreById(item.StoreId, userPrincipal);
-
-            return _mapper.Map<ItemDto>(item);
-        }
+     
 
         public async Task DeleteItem(Guid id, ClaimsPrincipal userPrincipal)
         {
@@ -196,7 +232,6 @@ namespace InventoryManagement.Services.Items
             return _mapper.Map<IEnumerable<ItemDto>>(items);
         }
 
-        // In ItemService.cs
         public async Task<IEnumerable<int>> GetUsedStorageLocations(Guid storeId, ClaimsPrincipal userPrincipal)
         {
             // Verify the user owns the store
@@ -210,6 +245,71 @@ namespace InventoryManagement.Services.Items
                 .ToListAsync();
 
             return locations;
+        }
+
+        public async Task<IEnumerable<ItemDto>> SearchItems(
+            Guid storeId,
+            string searchTerm,
+            string productType,
+            string categoryId,
+            Dictionary<string, string> attributes,
+            ClaimsPrincipal userPrincipal)
+        {
+            // Verify the user owns the store
+            await _storeService.GetStoreById(storeId, userPrincipal);
+
+            var query = _context.Items
+                .Include(i => i.Category)
+                .Include(i => i.Attributes)
+                .Where(i => i.StoreId == storeId);
+
+            if (!string.IsNullOrEmpty(searchTerm))
+            {
+                query = query.Where(i =>
+                    i.Name.Contains(searchTerm) ||
+                    i.Description.Contains(searchTerm));
+            }
+
+            if (!string.IsNullOrEmpty(productType))
+            {
+                query = query.Where(i => i.ProductType == productType);
+            }
+
+            if (!string.IsNullOrEmpty(categoryId) && Guid.TryParse(categoryId, out var categoryGuid))
+            {
+                query = query.Where(i => i.CategoryId == categoryGuid);
+            }
+
+            if (attributes != null && attributes.Any())
+            {
+                foreach (var attribute in attributes)
+                {
+                    var attrName = attribute.Key;
+                    var attrValue = attribute.Value;
+
+                    query = query.Where(i => i.Attributes
+                        .Any(a => a.AttributeName == attrName &&
+                                 (attrValue == null || a.AttributeValue.Contains(attrValue))));
+                }
+            }
+
+            var items = await query.ToListAsync();
+            return items.Select(i =>
+            {
+                var dto = _mapper.Map<ItemDto>(i);
+                dto.Attributes = i.Attributes.ToDictionary(a => a.AttributeName, a => a.AttributeValue);
+                return dto;
+            });
+        }
+
+        public async Task<IEnumerable<ItemDto>> FilterItems(
+            Guid storeId,
+            string productType,
+            string categoryId,
+            Dictionary<string, string> attributes,
+            ClaimsPrincipal userPrincipal)
+        {
+            return await SearchItems(storeId, null, productType, categoryId, attributes, userPrincipal);
         }
     }
 }

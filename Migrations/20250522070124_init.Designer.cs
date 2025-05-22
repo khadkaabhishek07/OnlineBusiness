@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace InventoryManagement.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250520071007_init")]
+    [Migration("20250522070124_init")]
     partial class init
     {
         /// <inheritdoc />
@@ -24,6 +24,41 @@ namespace InventoryManagement.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("AttributeDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DataType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PossibleValues")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StoreId");
+
+                    b.ToTable("AttributeDefinitions");
+                });
 
             modelBuilder.Entity("InventoryManagement.Models.Category", b =>
                 {
@@ -301,6 +336,10 @@ namespace InventoryManagement.Migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("ProductType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("ProfitMarginPercentage")
                         .HasColumnType("decimal(5,2)");
 
@@ -323,6 +362,30 @@ namespace InventoryManagement.Migrations
                     b.HasIndex("StoreId");
 
                     b.ToTable("Items");
+                });
+
+            modelBuilder.Entity("ItemAttribute", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AttributeName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AttributeValue")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("ItemAttributes");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -458,6 +521,17 @@ namespace InventoryManagement.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("AttributeDefinition", b =>
+                {
+                    b.HasOne("InventoryManagement.Models.Store", "Store")
+                        .WithMany("AttributeDefinitions")
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Store");
+                });
+
             modelBuilder.Entity("InventoryManagement.Models.Category", b =>
                 {
                     b.HasOne("InventoryManagement.Models.Store", "Store")
@@ -564,6 +638,17 @@ namespace InventoryManagement.Migrations
                     b.Navigation("Store");
                 });
 
+            modelBuilder.Entity("ItemAttribute", b =>
+                {
+                    b.HasOne("Item", "Item")
+                        .WithMany("Attributes")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -627,6 +712,8 @@ namespace InventoryManagement.Migrations
 
             modelBuilder.Entity("InventoryManagement.Models.Store", b =>
                 {
+                    b.Navigation("AttributeDefinitions");
+
                     b.Navigation("Categories");
 
                     b.Navigation("Items");
@@ -643,6 +730,8 @@ namespace InventoryManagement.Migrations
 
             modelBuilder.Entity("Item", b =>
                 {
+                    b.Navigation("Attributes");
+
                     b.Navigation("SaleItems");
                 });
 #pragma warning restore 612, 618

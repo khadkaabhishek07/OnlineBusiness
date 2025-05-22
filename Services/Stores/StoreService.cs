@@ -1,10 +1,12 @@
 ﻿using AutoMapper;
 using InventoryManagement.Data;
+using InventoryManagement.DTOs.AttributeDefinitions;
 using InventoryManagement.DTOs.Stores;
 using InventoryManagement.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.Text.Json;
 
 namespace InventoryManagement.Services.Stores
 {
@@ -120,7 +122,6 @@ namespace InventoryManagement.Services.Stores
         }
                
 
-        // In StoreService
         public async Task<bool> IsStoreOwner(Guid storeId, ClaimsPrincipal userPrincipal)
         {
             var user = await _userManager.GetUserAsync(userPrincipal);
@@ -131,6 +132,26 @@ namespace InventoryManagement.Services.Stores
 
             return await _context.Stores
                 .AnyAsync(s => s.Id == storeId && s.OwnerId == user.Id);
+        }
+
+        public async Task<StoreDetailsDto> GetStoreDetailsById(Guid id, ClaimsPrincipal userPrincipal)
+        {
+            var storeDto = await GetStoreById(id, userPrincipal);
+
+            var storeDetails = _mapper.Map<StoreDetailsDto>(storeDto);
+
+            var attributeDefinitions = await _context.AttributeDefinitions
+                .Where(ad => ad.StoreId == id)
+                .ToListAsync();
+
+            storeDetails.AttributeDefinitions = attributeDefinitions.Select(ad =>
+            {
+                var dto = _mapper.Map<AttributeDefinitionDto>(ad);
+                dto.PossibleValues = JsonSerializer.Deserialize<List<string>>(ad.PossibleValues);
+                return dto;
+            });
+
+            return storeDetails;
         }
     }
 }
