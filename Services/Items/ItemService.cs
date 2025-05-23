@@ -39,13 +39,13 @@ namespace InventoryManagement.Services.Items
             await _categoryService.GetCategoryById(itemDto.CategoryId, userPrincipal);
 
             // Check if storage location is unique within the store
-            var existingItem = await _context.Items
-                .FirstOrDefaultAsync(i => i.StoreId == itemDto.StoreId && i.StorageLocation == itemDto.StorageLocation);
+            //var existingItem = await _context.Items
+            //    .FirstOrDefaultAsync(i => i.StoreId == itemDto.StoreId && i.StorageLocation == itemDto.StorageLocation);
 
-            if (existingItem != null)
-            {
-                throw new InvalidOperationException("An item already exists at this storage location in the store");
-            }
+            //if (existingItem != null)
+            //{
+            //    throw new InvalidOperationException("An item already exists at this storage location in the store");
+            //}
 
             // Calculate selling price
             var sellingPrice = itemDto.CostPrice * (1 + (itemDto.ProfitMarginPercentage / 100));
@@ -98,18 +98,18 @@ namespace InventoryManagement.Services.Items
             await _storeService.GetStoreById(item.StoreId, userPrincipal);
 
             // Check if new storage location is unique
-            if (item.StorageLocation != itemDto.StorageLocation)
-            {
-                var existingItem = await _context.Items
-                    .FirstOrDefaultAsync(i => i.StoreId == item.StoreId &&
-                                            i.StorageLocation == itemDto.StorageLocation &&
-                                            i.Id != id);
+            //if (item.StorageLocation != itemDto.StorageLocation)
+            //{
+            //    var existingItem = await _context.Items
+            //        .FirstOrDefaultAsync(i => i.StoreId == item.StoreId &&
+            //                                i.StorageLocation == itemDto.StorageLocation &&
+            //                                i.Id != id);
 
-                if (existingItem != null)
-                {
-                    throw new InvalidOperationException("An item already exists at this storage location in the store");
-                }
-            }
+            //    if (existingItem != null)
+            //    {
+            //        throw new InvalidOperationException("An item already exists at this storage location in the store");
+            //    }
+            //}
 
             // Calculate new selling price if needed
             if (item.CostPrice != itemDto.CostPrice || item.ProfitMarginPercentage != itemDto.ProfitMarginPercentage)
@@ -181,6 +181,7 @@ namespace InventoryManagement.Services.Items
             var items = await _context.Items
                 .Where(i => i.StoreId == storeId)
                 .Include(i => i.Category)
+                .Include(i => i.Attributes)
                 .ToListAsync();
 
             return _mapper.Map<IEnumerable<ItemDto>>(items);
