@@ -8,6 +8,7 @@ using InventoryManagement.Services.ItemImages;
 using InventoryManagement.Services.Stores;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 
 namespace InventoryManagement.Services.Items
@@ -76,7 +77,7 @@ namespace InventoryManagement.Services.Items
                 item.Attributes.Add(new ItemAttribute
                 {
                     AttributeName = attribute.Key,
-                    AttributeValue = attribute.Value
+                    AttributeValue = attribute.Value,
                 });
             }
 
