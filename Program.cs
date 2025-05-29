@@ -17,6 +17,7 @@ using InventoryManagement.Services.Customers;
 using InventoryManagement.Services.AttributeDefinitions;
 using System.Text.Json.Serialization;
 using System.Text.Json;
+using InventoryManagement.Services.ItemImages;
 //using InventoryManagement.Services.Users;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -81,6 +82,7 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IAttributeDefinitionService, AttributeDefinitionService>();
 builder.Services.AddScoped<CustomerService>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient<IImageService, ImageService>();
 //builder.Services.AddScoped<IUserService, UserService>();
 
 // Add AutoMapper

@@ -19,10 +19,26 @@ namespace InventoryManagement.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<ItemDto>> CreateItem(ItemCreateDto itemDto)
+        public async Task<ActionResult<ItemDto>> CreateItem([FromForm] ItemCreateDto itemDto)
         {
-            var item = await _itemService.CreateItem(itemDto, User);
-            return Ok(item);
+            try
+            {
+                var item = await _itemService.CreateItem(itemDto, User);
+                return Ok(item);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return StatusCode(StatusCodes.Status502BadGateway, ex.Message);
+            }
+            catch (Exception ex)
+            {
+                // Log the error
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while creating the item");
+            }
         }
 
         [HttpGet("store/{storeId}")]
@@ -54,7 +70,7 @@ namespace InventoryManagement.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<ItemDto>> UpdateItem(Guid id, ItemUpdateDto itemDto)
+        public async Task<ActionResult<ItemDto>> UpdateItem(Guid id, [FromForm] ItemUpdateDto itemDto)
         {
             var item = await _itemService.UpdateItem(id, itemDto, User);
             return Ok(item);
@@ -72,7 +88,7 @@ namespace InventoryManagement.Controllers
         {
             var locations = await _itemService.GetUsedStorageLocations(storeId, User);
             return Ok(locations);
-        }
+        }       
 
         [HttpGet("search/{storeId}")]
         public async Task<ActionResult<IEnumerable<ItemDto>>> SearchItems(

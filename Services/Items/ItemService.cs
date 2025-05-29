@@ -1,8 +1,10 @@
 ﻿using AutoMapper;
 using InventoryManagement.Data;
+using InventoryManagement.DTOs.ItemImages;
 using InventoryManagement.DTOs.Items;
 using InventoryManagement.Models;
 using InventoryManagement.Services.Categories;
+using InventoryManagement.Services.ItemImages;
 using InventoryManagement.Services.Stores;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -17,19 +19,22 @@ namespace InventoryManagement.Services.Items
         private readonly UserManager<User> _userManager;
         private readonly IStoreService _storeService;
         private readonly ICategoryService _categoryService;
+        private readonly IImageService _imageService;
 
         public ItemService(
-            ApplicationDbContext context,
-            IMapper mapper,
-            UserManager<User> userManager,
-            IStoreService storeService,
-            ICategoryService categoryService)
+        ApplicationDbContext context,
+        IMapper mapper,
+        UserManager<User> userManager,
+        IStoreService storeService,
+        ICategoryService categoryService,
+        IImageService imageService)
         {
             _context = context;
             _mapper = mapper;
             _userManager = userManager;
             _storeService = storeService;
             _categoryService = categoryService;
+            _imageService = imageService;
         }
 
         public async Task<ItemDto> CreateItem(ItemCreateDto itemDto, ClaimsPrincipal userPrincipal)
@@ -75,6 +80,23 @@ namespace InventoryManagement.Services.Items
                 });
             }
 
+            // Upload and add images
+            if (itemDto.ImageFiles != null && itemDto.ImageFiles.Count > 0)
+            {
+                foreach (var imageFile in itemDto.ImageFiles)
+                {
+                    var imageDto = await _imageService.UploadImage(imageFile);
+                    item.Images.Add(new ItemImage
+                    {
+                        ImageUrl = imageDto.ImageUrl,
+                        ThumbnailUrl = imageDto.ThumbnailUrl,
+                        DisplayUrl = imageDto.DisplayUrl,
+                        DeleteUrl = imageDto.DeleteUrl,
+                        IsPrimary = item.Images.Count == 0 // First image is primary
+                    });
+                }
+            }
+
             _context.Items.Add(item);
             await _context.SaveChangesAsync();
 
@@ -87,6 +109,7 @@ namespace InventoryManagement.Services.Items
                 .Include(i => i.Category)
                 .Include(i => i.Store)
                 .Include(i => i.Attributes)
+                .Include(i => i.Images)
                 .FirstOrDefaultAsync(i => i.Id == id);
 
             if (item == null)
@@ -141,6 +164,48 @@ namespace InventoryManagement.Services.Items
                 });
             }
 
+            // Handle image deletions
+            if (itemDto.ImagesToDelete != null && itemDto.ImagesToDelete.Count > 0)
+            {
+                var imagesToDelete = item.Images.Where(i => itemDto.ImagesToDelete.Contains(i.Id)).ToList();
+                foreach (var image in imagesToDelete)
+                {
+                    try
+                    {
+                        await _imageService.DeleteImage(image.DeleteUrl);
+                    }
+                    catch
+                    {
+                        // Log error but continue with deletion
+                    }
+                    _context.ItemImages.Remove(image);
+                }
+
+                // If we deleted the primary image, set a new one
+                if (imagesToDelete.Any(i => i.IsPrimary) && item.Images.Count > imagesToDelete.Count)
+                {
+                    var newPrimary = item.Images.First(i => !imagesToDelete.Contains(i));
+                    newPrimary.IsPrimary = true;
+                }
+            }
+
+            // Upload and add new images
+            if (itemDto.ImageFiles != null && itemDto.ImageFiles.Count > 0)
+            {
+                foreach (var imageFile in itemDto.ImageFiles)
+                {
+                    var imageDto = await _imageService.UploadImage(imageFile);
+                    item.Images.Add(new ItemImage
+                    {
+                        ImageUrl = imageDto.ImageUrl,
+                        ThumbnailUrl = imageDto.ThumbnailUrl,
+                        DisplayUrl = imageDto.DisplayUrl,
+                        DeleteUrl = imageDto.DeleteUrl,
+                        IsPrimary = item.Images.Count == 0 // Only primary if no other images
+                    });
+                }
+            }
+
             await _context.SaveChangesAsync();
 
             return await GetItemById(item.Id, userPrincipal);
@@ -153,6 +218,7 @@ namespace InventoryManagement.Services.Items
                 .Include(i => i.Category)
                 .Include(i => i.Store)
                 .Include(i => i.Attributes)
+                .Include(i => i.Images)
                 .FirstOrDefaultAsync(i => i.Id == id);
 
             if (item == null)
@@ -171,6 +237,9 @@ namespace InventoryManagement.Services.Items
                 itemDto.Attributes[attribute.AttributeName] = attribute.AttributeValue;
             }
 
+            // Map images
+            itemDto.Images = _mapper.Map<List<ItemImageDto>>(item.Images.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.UploadedAt));
+
             return itemDto;
         }
         public async Task<IEnumerable<ItemDto>> GetItemsByStore(Guid storeId, ClaimsPrincipal userPrincipal)
@@ -182,6 +251,7 @@ namespace InventoryManagement.Services.Items
                 .Where(i => i.StoreId == storeId)
                 .Include(i => i.Category)
                 .Include(i => i.Attributes)
+                .Include(i => i.Images)
                 .ToListAsync();
 
             return _mapper.Map<IEnumerable<ItemDto>>(items);
@@ -195,6 +265,8 @@ namespace InventoryManagement.Services.Items
             var items = await _context.Items
                 .Where(i => i.CategoryId == categoryId)
                 .Include(i => i.Category)
+                .Include(i => i.Attributes)
+                .Include(i => i.Images)
                 .ToListAsync();
 
             return _mapper.Map<IEnumerable<ItemDto>>(items);

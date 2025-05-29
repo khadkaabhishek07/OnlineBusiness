@@ -9,6 +9,7 @@ using InventoryManagement.DTOs.Stores;
 using InventoryManagement.DTOs.Users;
 using InventoryManagement.Models;
 using System.Text.Json;
+using InventoryManagement.DTOs.ItemImages;
 
 namespace InventoryManagement.Extensions
 {
@@ -44,6 +45,7 @@ namespace InventoryManagement.Extensions
                 .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category.Name))
                 .ForMember(dest => dest.Attributes, opt => opt.MapFrom(src =>
                     src.Attributes.ToDictionary(a => a.AttributeName, a => a.AttributeValue)));
+            CreateMap<ItemImage, ItemImageDto>();
 
             // Sale mappings
             CreateMap<Sale, SaleResponseDto>()

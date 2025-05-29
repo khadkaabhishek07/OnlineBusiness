@@ -28,6 +28,8 @@ public class Item
     // Navigation properties
     public ICollection<SaleItem> SaleItems { get; set; } = new List<SaleItem>();
     public ICollection<ItemAttribute> Attributes { get; set; } = new List<ItemAttribute>();
+    public ICollection<ItemImage> Images { get; set; } = new List<ItemImage>();
+
 }
 
 // ItemAttribute.cs
@@ -53,4 +55,18 @@ public class AttributeDefinition
     public bool IsRequired { get; set; }
     public string DataType { get; set; } // "text", "number", "select", etc.
     public string PossibleValues { get; set; } // JSON array for select options
+}
+
+public class ItemImage
+{
+    public Guid Id { get; set; }
+    public Guid ItemId { get; set; }
+    public Item Item { get; set; }
+
+    public string ImageUrl { get; set; }
+    public string ThumbnailUrl { get; set; }
+    public string DisplayUrl { get; set; }
+    public string DeleteUrl { get; set; }
+    public bool IsPrimary { get; set; }
+    public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
 }

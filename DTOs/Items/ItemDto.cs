@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using InventoryManagement.DTOs.ItemImages;
+using System.ComponentModel.DataAnnotations;
 
 namespace InventoryManagement.DTOs.Items
 {
@@ -21,6 +22,8 @@ namespace InventoryManagement.DTOs.Items
         public string CategoryName { get; set; }
         public string ProductType { get; set; }
         public Dictionary<string, string> Attributes { get; set; } = new Dictionary<string, string>();
+        public List<ItemImageDto> Images { get; set; } = new List<ItemImageDto>();
+
     }
 
     // ItemCreateDto.cs
@@ -60,6 +63,8 @@ namespace InventoryManagement.DTOs.Items
         public string ProductType { get; set; }
 
         public Dictionary<string, string> Attributes { get; set; } = new Dictionary<string, string>();
+        public List<IFormFile> ImageFiles { get; set; } = new List<IFormFile>();
+
     }
 
     // ItemUpdateDto.cs
@@ -96,5 +101,7 @@ namespace InventoryManagement.DTOs.Items
         public string ProductType { get; set; }
 
         public Dictionary<string, string> Attributes { get; set; } = new Dictionary<string, string>();
+        public List<IFormFile> ImageFiles { get; set; } = new List<IFormFile>();
+        public List<Guid> ImagesToDelete { get; set; } = new List<Guid>();
     }
 }
