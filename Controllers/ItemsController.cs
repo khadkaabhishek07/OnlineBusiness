@@ -88,7 +88,7 @@ namespace InventoryManagement.Controllers
         {
             var locations = await _itemService.GetUsedStorageLocations(storeId, User);
             return Ok(locations);
-        }       
+        }
 
         [HttpGet("search/{storeId}")]
         public async Task<ActionResult<IEnumerable<ItemDto>>> SearchItems(
