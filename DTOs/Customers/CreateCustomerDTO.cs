@@ -20,7 +20,6 @@ namespace InventoryManagement.DTOs.Customers
 
         public string Address { get; set; }
 
-        [DataType(DataType.Date)]
         public DateTime? DateOfBirth { get; set; }
     }
 }
