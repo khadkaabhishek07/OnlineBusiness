@@ -358,6 +358,10 @@ namespace InventoryManagement.Services.Sales
                     StoreId = s.StoreId,
                     StoreName = s.Store.Name,
                     TotalAmount = s.TotalAmount,
+                    DiscountedTotalPrice = s.DiscountedTotalPrice,
+                    DiscountAmount = s.DiscountAmount,
+                    DiscountType = s.DiscountType,
+                    DiscountValue = s.DiscountValue,
                     Items = s.SaleItems.Select(si => new SaleItemResponseDto
                     {
                         ItemId = si.ItemId,

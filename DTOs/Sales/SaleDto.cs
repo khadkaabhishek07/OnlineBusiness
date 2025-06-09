@@ -66,6 +66,10 @@ namespace InventoryManagement.DTOs.Sales
         public Guid StoreId { get; set; }
         public string StoreName { get; set; }
         public decimal TotalAmount { get; set; }
+        public decimal DiscountedTotalPrice { get; set; }
+        public decimal DiscountAmount { get; set; }
+        public DiscountType DiscountType { get; set; }
+        public decimal DiscountValue { get; set; }
         public List<SaleItemResponseDto> Items { get; set; }
     }
 }
