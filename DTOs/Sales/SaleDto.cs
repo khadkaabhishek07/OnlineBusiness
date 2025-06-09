@@ -1,4 +1,6 @@
-﻿namespace InventoryManagement.DTOs.Sales
+﻿using InventoryManagement.Models;
+
+namespace InventoryManagement.DTOs.Sales
 {
     public class SaleItemDto
     {
@@ -12,6 +14,8 @@
         public string CustomerId { get; set; }
         public string Notes { get; set; }
         public List<SaleItemDto> Items { get; set; }
+        public DiscountType DiscountType { get; set; } 
+        public decimal DiscountValue { get; set; } 
     }
 
     public class SaleItemResponseDto
@@ -33,6 +37,10 @@
         public Guid Id { get; set; }
         public DateTime SaleDate { get; set; }
         public decimal TotalAmount { get; set; }
+        public decimal DiscountedTotalPrice { get; set; } 
+        public decimal DiscountAmount { get; set; } 
+        public DiscountType DiscountType { get; set; }
+        public decimal DiscountValue { get; set; } 
         public string Notes { get; set; }
         public Guid StoreId { get; set; }
         public string StoreName { get; set; }
@@ -40,6 +48,24 @@
         public string CustomerName { get; set; }
         public string SellerId { get; set; }
         public string SellerName { get; set; }
+        public List<SaleItemResponseDto> Items { get; set; }
+    }
+
+    public class CustomerTransactionHistoryDto
+    {
+        public string CustomerId { get; set; }
+        public string CustomerName { get; set; }
+        public decimal TotalAmountSpent { get; set; }
+        public List<CustomerPurchaseDto> Purchases { get; set; }
+    }
+
+    public class CustomerPurchaseDto
+    {
+        public Guid SaleId { get; set; }
+        public DateTime SaleDate { get; set; }
+        public Guid StoreId { get; set; }
+        public string StoreName { get; set; }
+        public decimal TotalAmount { get; set; }
         public List<SaleItemResponseDto> Items { get; set; }
     }
 }

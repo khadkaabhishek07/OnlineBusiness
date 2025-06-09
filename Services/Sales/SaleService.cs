@@ -34,6 +34,7 @@ namespace InventoryManagement.Services.Sales
 
         public async Task<SaleResponseDto> CreateSale(SaleCreateDto saleDto, ClaimsPrincipal userPrincipal)
         {
+            // Validate seller/user
             var seller = await _userManager.GetUserAsync(userPrincipal);
             if (seller == null)
             {
@@ -43,30 +44,60 @@ namespace InventoryManagement.Services.Sales
             // Verify the user owns the store
             await _storeService.GetStoreById(saleDto.StoreId, userPrincipal);
 
-            // Get customer
+            // Validate customer exists
             var customer = await _userManager.FindByIdAsync(saleDto.CustomerId);
             if (customer == null)
             {
                 throw new KeyNotFoundException("Customer not found");
             }
 
-            // Create sale
+            // Validate items
+            if (saleDto.Items == null || saleDto.Items.Count == 0)
+            {
+                throw new InvalidOperationException("Sale must contain at least one item");
+            }
+
+            // Validate discount
+            if (saleDto.DiscountType != DiscountType.None)
+            {
+                if (saleDto.DiscountValue <= 0)
+                {
+                    throw new InvalidOperationException("Discount value must be positive");
+                }
+
+                if (saleDto.DiscountType == DiscountType.Percentage && saleDto.DiscountValue > 100)
+                {
+                    throw new InvalidOperationException("Discount percentage cannot exceed 100%");
+                }
+            }
+
+            // Create sale object
             var sale = new Sale
             {
                 StoreId = saleDto.StoreId,
                 CustomerId = customer.Id,
                 SellerId = seller.Id,
                 Notes = saleDto.Notes,
-                SaleDate = DateTime.UtcNow
+                SaleDate = DateTime.UtcNow,
+                DiscountType = saleDto.DiscountType,
+                DiscountValue = saleDto.DiscountValue
             };
 
             decimal totalAmount = 0;
-            decimal totalCost = 0; // Track total cost for potential profit analysis
+            decimal totalCost = 0;
             var saleItems = new List<SaleItem>();
+            var processedItemIds = new HashSet<Guid>();
 
             // Process each item in the sale
             foreach (var itemDto in saleDto.Items)
             {
+                // Check for duplicate items in the same sale
+                if (processedItemIds.Contains(itemDto.ItemId))
+                {
+                    throw new InvalidOperationException($"Duplicate item found in sale: {itemDto.ItemId}");
+                }
+                processedItemIds.Add(itemDto.ItemId);
+
                 // Verify the item exists and belongs to the store
                 var item = await _context.Items
                     .Include(i => i.Category)
@@ -77,9 +108,15 @@ namespace InventoryManagement.Services.Sales
                     throw new KeyNotFoundException($"Item with ID {itemDto.ItemId} not found in store");
                 }
 
+                // Validate quantity
+                if (itemDto.Quantity <= 0)
+                {
+                    throw new InvalidOperationException($"Quantity must be positive for item {item.Name}");
+                }
+
                 if (item.Quantity < itemDto.Quantity)
                 {
-                    throw new InvalidOperationException($"Not enough quantity available for item {item.Name}");
+                    throw new InvalidOperationException($"Not enough quantity available for item {item.Name}. Available: {item.Quantity}, Requested: {itemDto.Quantity}");
                 }
 
                 // Update item quantity
@@ -90,7 +127,7 @@ namespace InventoryManagement.Services.Sales
                 var unitPrice = item.Price;
                 var totalPrice = unitPrice * itemDto.Quantity;
                 totalAmount += totalPrice;
-                totalCost += item.CostPrice * itemDto.Quantity; // Add to total cost
+                totalCost += item.CostPrice * itemDto.Quantity;
 
                 // Create sale item
                 var saleItem = new SaleItem
@@ -99,19 +136,48 @@ namespace InventoryManagement.Services.Sales
                     Quantity = itemDto.Quantity,
                     UnitPrice = unitPrice,
                     TotalPrice = totalPrice,
-                    Item = item // Ensure item is attached
+                    Item = item
                 };
 
                 saleItems.Add(saleItem);
             }
 
+            // Calculate discount
+            decimal discountAmount = 0;
+            if (saleDto.DiscountType == DiscountType.Percentage)
+            {
+                discountAmount = totalAmount * (saleDto.DiscountValue / 100m);
+            }
+            else if (saleDto.DiscountType == DiscountType.FixedAmount)
+            {
+                if (saleDto.DiscountValue > totalAmount)
+                {
+                    throw new InvalidOperationException($"Discount amount ({saleDto.DiscountValue}) cannot exceed total amount ({totalAmount})");
+                }
+                discountAmount = saleDto.DiscountValue;
+            }
+
+            // Set final amounts
             sale.TotalAmount = totalAmount;
+            sale.DiscountAmount = discountAmount;
+            sale.DiscountedTotalPrice = totalAmount - discountAmount;
             sale.SaleItems = saleItems;
 
-            _context.Sales.Add(sale);
-            await _context.SaveChangesAsync();
+            // Save to database
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                _context.Sales.Add(sale);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
 
-            // Reload the sale with all included relationships
+            // Return the complete sale details
             return await GetSaleById(sale.Id, userPrincipal);
         }
 
@@ -136,6 +202,10 @@ namespace InventoryManagement.Services.Sales
                 Id = s.Id,
                 SaleDate = s.SaleDate,
                 TotalAmount = s.TotalAmount,
+                DiscountedTotalPrice = s.DiscountedTotalPrice,
+                DiscountAmount = s.DiscountAmount,
+                DiscountType = s.DiscountType,
+                DiscountValue = s.DiscountValue,
                 Notes = s.Notes,
                 StoreId = s.StoreId,
                 StoreName = s.Store.Name,
@@ -183,6 +253,10 @@ namespace InventoryManagement.Services.Sales
                 Id = sale.Id,
                 SaleDate = sale.SaleDate,
                 TotalAmount = sale.TotalAmount,
+                DiscountedTotalPrice = sale.DiscountedTotalPrice,
+                DiscountAmount = sale.DiscountAmount,
+                DiscountType = sale.DiscountType,
+                DiscountValue = sale.DiscountValue,
                 Notes = sale.Notes,
                 StoreId = sale.StoreId,
                 StoreName = sale.Store.Name,
@@ -234,6 +308,71 @@ namespace InventoryManagement.Services.Sales
 
             _context.Sales.Remove(sale);
             await _context.SaveChangesAsync();
+        }
+
+        // In SaleService.cs
+        public async Task<CustomerTransactionHistoryDto> GetCustomerTransactionHistory(string customerId, ClaimsPrincipal userPrincipal)
+        {
+            // Get customer
+            var customer = await _userManager.FindByIdAsync(customerId);
+            if (customer == null)
+            {
+                throw new KeyNotFoundException("Customer not found");
+            }
+
+            // Get all sales for this customer across all stores
+            var sales = await _context.Sales
+                .Where(s => s.CustomerId == customerId)
+                .Include(s => s.Store)
+                .Include(s => s.Seller)
+                .Include(s => s.SaleItems)
+                    .ThenInclude(si => si.Item)
+                        .ThenInclude(i => i.Category)
+                .OrderByDescending(s => s.SaleDate)
+                .ToListAsync();
+
+            // Verify the user has access to all stores involved
+            foreach (var sale in sales)
+            {
+                try
+                {
+                    await _storeService.GetStoreById(sale.StoreId, userPrincipal);
+                }
+                catch
+                {
+                    throw new UnauthorizedAccessException($"You don't have access to store {sale.StoreId}");
+                }
+            }
+
+            var totalAmountSpent = sales.Sum(s => s.TotalAmount);
+
+            return new CustomerTransactionHistoryDto
+            {
+                CustomerId = customer.Id,
+                CustomerName = $"{customer.FirstName} {customer.LastName}",
+                TotalAmountSpent = totalAmountSpent,
+                Purchases = sales.Select(s => new CustomerPurchaseDto
+                {
+                    SaleId = s.Id,
+                    SaleDate = s.SaleDate,
+                    StoreId = s.StoreId,
+                    StoreName = s.Store.Name,
+                    TotalAmount = s.TotalAmount,
+                    Items = s.SaleItems.Select(si => new SaleItemResponseDto
+                    {
+                        ItemId = si.ItemId,
+                        ItemName = si.Item.Name,
+                        ItemDescription = si.Item.Description,
+                        CategoryName = si.Item.Category?.Name,
+                        Quantity = si.Quantity,
+                        UnitPrice = si.UnitPrice,
+                        TotalPrice = si.TotalPrice,
+                        CostPrice = si.Item.CostPrice,
+                        ProfitMarginPercentage = si.Item.ProfitMarginPercentage,
+                        StorageLocation = si.Item.StorageLocation
+                    }).ToList()
+                }).ToList()
+            };
         }
 
     }

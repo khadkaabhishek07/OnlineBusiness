@@ -94,6 +94,18 @@ namespace InventoryManagement.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<decimal>("DiscountAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("DiscountType")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("DiscountedTotalPrice")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Notes")
                         .IsRequired()
                         .HasColumnType("text");

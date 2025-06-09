@@ -92,5 +92,24 @@ namespace InventoryManagement.Controllers
                 return NotFound(ex.Message);
             }
         }
+
+        // In SalesController.cs
+        [HttpGet("customer/{customerId}")]
+        public async Task<ActionResult<CustomerTransactionHistoryDto>> GetCustomerTransactionHistory(string customerId)
+        {
+            try
+            {
+                var history = await _saleService.GetCustomerTransactionHistory(customerId, User);
+                return Ok(history);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
     }
 }
