@@ -9,6 +9,6 @@ namespace InventoryManagement.Services.Sales
         Task<IEnumerable<SaleResponseDto>> GetSalesByStore(Guid storeId, ClaimsPrincipal user);
         Task<SaleResponseDto> GetSaleById(Guid id, ClaimsPrincipal user);
         Task DeleteSale(Guid id, ClaimsPrincipal user);
-        Task<CustomerTransactionHistoryDto> GetCustomerTransactionHistory(string customerId, ClaimsPrincipal user);
+        Task<CustomerTransactionHistoryDto> GetCustomerTransactionHistory(string customerId, Guid storeId, ClaimsPrincipal user);
     }
 }

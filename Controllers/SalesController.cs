@@ -94,12 +94,14 @@ namespace InventoryManagement.Controllers
         }
 
         // In SalesController.cs
-        [HttpGet("customer/{customerId}")]
-        public async Task<ActionResult<CustomerTransactionHistoryDto>> GetCustomerTransactionHistory(string customerId)
+        [HttpGet("customer/{customerId}/{storeId}")]
+        public async Task<ActionResult<CustomerTransactionHistoryDto>> GetCustomerTransactionHistory(
+    string customerId,
+    Guid storeId)
         {
             try
             {
-                var history = await _saleService.GetCustomerTransactionHistory(customerId, User);
+                var history = await _saleService.GetCustomerTransactionHistory(customerId, storeId, User);
                 return Ok(history);
             }
             catch (UnauthorizedAccessException ex)

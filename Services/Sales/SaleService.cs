@@ -311,7 +311,7 @@ namespace InventoryManagement.Services.Sales
         }
 
         // In SaleService.cs
-        public async Task<CustomerTransactionHistoryDto> GetCustomerTransactionHistory(string customerId, ClaimsPrincipal userPrincipal)
+        public async Task<CustomerTransactionHistoryDto> GetCustomerTransactionHistory(string customerId, Guid storeId, ClaimsPrincipal userPrincipal)
         {
             // Get customer
             var customer = await _userManager.FindByIdAsync(customerId);
@@ -320,9 +320,12 @@ namespace InventoryManagement.Services.Sales
                 throw new KeyNotFoundException("Customer not found");
             }
 
-            // Get all sales for this customer across all stores
+            // Verify the user owns the store
+            await _storeService.GetStoreById(storeId, userPrincipal);
+
+            // Get sales for this customer in the specified store only
             var sales = await _context.Sales
-                .Where(s => s.CustomerId == customerId)
+                .Where(s => s.CustomerId == customerId && s.StoreId == storeId)
                 .Include(s => s.Store)
                 .Include(s => s.Seller)
                 .Include(s => s.SaleItems)
@@ -330,19 +333,6 @@ namespace InventoryManagement.Services.Sales
                         .ThenInclude(i => i.Category)
                 .OrderByDescending(s => s.SaleDate)
                 .ToListAsync();
-
-            // Verify the user has access to all stores involved
-            foreach (var sale in sales)
-            {
-                try
-                {
-                    await _storeService.GetStoreById(sale.StoreId, userPrincipal);
-                }
-                catch
-                {
-                    throw new UnauthorizedAccessException($"You don't have access to store {sale.StoreId}");
-                }
-            }
 
             var totalAmountSpent = sales.Sum(s => s.TotalAmount);
 
