@@ -19,6 +19,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json;
 using InventoryManagement.Services.ItemImages;
 using InventoryManagement.Services.ECommerce;
+using InventoryManagement.Services.Stickers;
 //using InventoryManagement.Services.Users;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -85,6 +86,7 @@ builder.Services.AddScoped<CustomerService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient<IImageService, ImageService>();
 builder.Services.AddScoped<IShopService, ShopService>();
+builder.Services.AddScoped<IStickerService, StickerService>();
 //builder.Services.AddScoped<IUserService, UserService>();
 
 // Add AutoMapper
