@@ -115,9 +115,10 @@ namespace InventoryManagement.Services.Stickers
                 {
                     grid.Item().Height(20.8f, Unit.Millimetre)
                         // Remove border by changing this to 0 after testing
-                        .Border(0) // TESTING BORDER - SET TO 0 TO REMOVE
-                        .PaddingVertical(4) // Added top/bottom padding
-                        .PaddingHorizontal(2.5f) // Increased left/right padding
+                        .Border(1) // TESTING BORDER - SET TO 0 TO REMOVE
+                        .PaddingTop(6)
+                        //.PaddingBottom(1)
+                        .PaddingHorizontal(3.5f) // Increased left/right padding
                         .Column(column =>
                         {
                             column.Spacing(0.5f);
@@ -146,11 +147,18 @@ namespace InventoryManagement.Services.Stickers
                             column.Item().Row(row =>
                             {
                                 row.RelativeItem().AlignLeft()
-                                    .Text(sticker.Size)
+                                    .Text($"Size: {sticker.Size}")
                                     .FontSize(8); // Size text
                                 row.RelativeItem().AlignRight()
                                     .Text(sticker.Price)
                                     .FontSize(8); // Price text
+                            });
+
+                            column.Item().Text(text =>
+                            {
+                                text.AlignCenter();
+                                text.Span($"www.ekosah.com")
+                                    .FontSize(4);
                             });
                         });
                 }
