@@ -98,7 +98,7 @@ namespace InventoryManagement.Services.Stickers
         private void ConfigurePage(PageDescriptor page)
         {
             page.Size(PageSizes.A4);
-            page.Margin(10, Unit.Millimetre);
+            page.Margin(5, Unit.Millimetre);  // Reduced from 10mm
             page.PageColor(Colors.White);
             page.DefaultTextStyle(x => x.FontSize(8));
         }
@@ -107,37 +107,52 @@ namespace InventoryManagement.Services.Stickers
         {
             container.Grid(grid =>
             {
-                grid.VerticalSpacing(1, Unit.Millimetre);
+                grid.VerticalSpacing(0.5f, Unit.Millimetre);
                 grid.HorizontalSpacing(1, Unit.Millimetre);
-                grid.Columns(5); // 5 columns
+                grid.Columns(5);
 
                 foreach (var sticker in stickers)
                 {
-                    grid.Item().Height(21.2f, Unit.Millimetre).Border(1).Padding(2).Column(column =>
-                    {
-                        column.Spacing(1);
-
-                        // Barcode and Location row
-                        column.Item().Row(row =>
+                    grid.Item().Height(20.8f, Unit.Millimetre)
+                        // Remove border by changing this to 0 after testing
+                        .Border(0) // TESTING BORDER - SET TO 0 TO REMOVE
+                        .PaddingVertical(4) // Added top/bottom padding
+                        .PaddingHorizontal(2.5f) // Increased left/right padding
+                        .Column(column =>
                         {
-                            row.RelativeItem().Height(15).AlignCenter().AlignMiddle().Element(e => BarcodeImage(e, sticker.Barcode));
-                            row.RelativeItem().AlignRight().AlignMiddle().Text($"Loc: {sticker.StorageLocation}");
-                        });
+                            column.Spacing(0.5f);
 
-                        // Item name (can take up to 2 lines)
-                        column.Item().Text(text =>
-                        {
-                            text.AlignCenter();
-                            text.Span(sticker.ItemName).FontSize(7).LineHeight(0.9f);
-                        });
+                            column.Item().Row(row =>
+                            {
+                                row.RelativeItem().Height(16) // Increased barcode height
+                                    .AlignCenter()
+                                    .AlignMiddle()
+                                    .Element(e => BarcodeImage(e, sticker.Barcode));
+                                row.RelativeItem().AlignRight()
+                                    .AlignMiddle()
+                                    .Text($"Loc: {sticker.StorageLocation}")
+                                    .FontSize(10); // Increased location text
+                            });
 
-                        // Size and Price in same line
-                        column.Item().Row(row =>
-                        {
-                            row.RelativeItem().AlignLeft().Text(sticker.Size);
-                            row.RelativeItem().AlignRight().Text(sticker.Price);
+                            column.Item().Text(text =>
+                            {
+                                text.AlignCenter();
+                                text.Span(sticker.ItemName)
+                                    .Bold() // Made name bold
+                                    .FontSize(9) // Increased name size
+                                    .LineHeight(1f); // Better spacing
+                            });
+
+                            column.Item().Row(row =>
+                            {
+                                row.RelativeItem().AlignLeft()
+                                    .Text(sticker.Size)
+                                    .FontSize(8); // Size text
+                                row.RelativeItem().AlignRight()
+                                    .Text(sticker.Price)
+                                    .FontSize(8); // Price text
+                            });
                         });
-                    });
                 }
             });
         }
@@ -156,8 +171,8 @@ namespace InventoryManagement.Services.Stickers
                 Format = BarcodeFormat.CODE_128,
                 Options = new EncodingOptions
                 {
-                    Height = 15,
-                    Width = 80,
+                    Height = 20,  // Increased vertical size
+                    Width = 100,  // Increased horizontal size
                     Margin = 0,
                     PureBarcode = true
                 }
