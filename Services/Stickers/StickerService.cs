@@ -115,7 +115,7 @@ namespace InventoryManagement.Services.Stickers
                 {
                     grid.Item().Height(20.8f, Unit.Millimetre)
                         // Remove border by changing this to 0 after testing
-                        .Border(1) // TESTING BORDER - SET TO 0 TO REMOVE
+                        .Border(0) // TESTING BORDER - SET TO 0 TO REMOVE
                         .PaddingTop(6)
                         //.PaddingBottom(1)
                         .PaddingHorizontal(3.5f) // Increased left/right padding
