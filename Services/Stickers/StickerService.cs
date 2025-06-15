@@ -118,7 +118,7 @@ namespace InventoryManagement.Services.Stickers
                         .Border(0) // TESTING BORDER - SET TO 0 TO REMOVE
                         .PaddingTop(6)
                         //.PaddingBottom(1)
-                        .PaddingHorizontal(3.5f) // Increased left/right padding
+                        .PaddingHorizontal(6f) // Increased left/right padding
                         .Column(column =>
                         {
                             column.Spacing(0.5f);
