@@ -98,7 +98,11 @@ namespace InventoryManagement.Services.Stickers
         private void ConfigurePage(PageDescriptor page)
         {
             page.Size(PageSizes.A4);
-            page.Margin(5, Unit.Millimetre);  // Reduced from 10mm
+            //page.Margin(5, Unit.Millimetre);
+            page.MarginTop(10, Unit.Millimetre);// Reduced from 10mm
+            page.MarginLeft(5, Unit.Millimetre);
+            page.MarginBottom(2, Unit.Millimetre);
+            page.MarginRight(5, Unit.Millimetre);
             page.PageColor(Colors.White);
             page.DefaultTextStyle(x => x.FontSize(8));
         }
@@ -118,7 +122,7 @@ namespace InventoryManagement.Services.Stickers
                         .Border(0) // TESTING BORDER - SET TO 0 TO REMOVE
                         .PaddingTop(6)
                         //.PaddingBottom(1)
-                        .PaddingHorizontal(6f) // Increased left/right padding
+                        .PaddingHorizontal(12f) // Increased left/right padding
                         .Column(column =>
                         {
                             column.Spacing(0.5f);
@@ -154,12 +158,12 @@ namespace InventoryManagement.Services.Stickers
                                     .FontSize(8); // Price text
                             });
 
-                            column.Item().Text(text =>
-                            {
-                                text.AlignCenter();
-                                text.Span($"www.ekosah.com")
-                                    .FontSize(4);
-                            });
+                            //column.Item().Text(text =>
+                            //{
+                            //    text.AlignCenter();
+                            //    text.Span($"www.ekosah.com")
+                            //        .FontSize(4);
+                            //});
                         });
                 }
             });
