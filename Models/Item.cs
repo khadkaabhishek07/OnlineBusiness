@@ -14,6 +14,8 @@ public class Item
     public int StorageLocation { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
+    public bool IsDeleted { get; set; } = false; 
+
 
     // Foreign keys
     public Guid CategoryId { get; set; }

@@ -34,6 +34,7 @@ namespace InventoryManagement.Services.Categories
             await _storeService.GetStoreById(categoryDto.StoreId, userPrincipal);
 
             var category = _mapper.Map<Category>(categoryDto);
+            category.IsDeleted = false; // Explicitly set to false
             _context.Categories.Add(category);
             await _context.SaveChangesAsync();
 
@@ -46,7 +47,7 @@ namespace InventoryManagement.Services.Categories
             await _storeService.GetStoreById(storeId, userPrincipal);
 
             var categories = await _context.Categories
-                .Where(c => c.StoreId == storeId)
+                .Where(c => c.StoreId == storeId && !c.IsDeleted) // Only non-deleted categories
                 .ToListAsync();
 
             return _mapper.Map<IEnumerable<CategoryDto>>(categories);
@@ -56,7 +57,7 @@ namespace InventoryManagement.Services.Categories
         {
             var category = await _context.Categories
                 .Include(c => c.Store)
-                .FirstOrDefaultAsync(c => c.Id == id);
+                .FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted); // Only if not deleted
 
             if (category == null)
             {
@@ -73,7 +74,7 @@ namespace InventoryManagement.Services.Categories
         {
             var category = await _context.Categories
                 .Include(c => c.Store)
-                .FirstOrDefaultAsync(c => c.Id == id);
+                .FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted); // Only if not deleted
 
             if (category == null)
             {
@@ -93,7 +94,7 @@ namespace InventoryManagement.Services.Categories
         {
             var category = await _context.Categories
                 .Include(c => c.Store)
-                .FirstOrDefaultAsync(c => c.Id == id);
+                .FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted); // Only if not already deleted
 
             if (category == null)
             {
@@ -103,7 +104,8 @@ namespace InventoryManagement.Services.Categories
             // Verify the user owns the store
             await _storeService.GetStoreById(category.StoreId, userPrincipal);
 
-            _context.Categories.Remove(category);
+            // Soft delete instead of removing
+            category.IsDeleted = true;
             await _context.SaveChangesAsync();
         }
     }

@@ -68,7 +68,8 @@ namespace InventoryManagement.Services.Items
                 StorageLocation = itemDto.StorageLocation,
                 CategoryId = itemDto.CategoryId,
                 StoreId = itemDto.StoreId,
-                ProductType = itemDto.ProductType
+                ProductType = itemDto.ProductType,
+                IsDeleted = false // Explicitly set to false
             };
 
             // Add attributes
@@ -111,7 +112,7 @@ namespace InventoryManagement.Services.Items
                 .Include(i => i.Store)
                 .Include(i => i.Attributes)
                 .Include(i => i.Images)
-                .FirstOrDefaultAsync(i => i.Id == id);
+                .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted); // Only if not deleted
 
             if (item == null)
             {
@@ -212,7 +213,6 @@ namespace InventoryManagement.Services.Items
             return await GetItemById(item.Id, userPrincipal);
         }
 
-        // Update GetItemById to include attributes
         public async Task<ItemDto> GetItemById(Guid id, ClaimsPrincipal userPrincipal)
         {
             var item = await _context.Items
@@ -220,7 +220,7 @@ namespace InventoryManagement.Services.Items
                 .Include(i => i.Store)
                 .Include(i => i.Attributes)
                 .Include(i => i.Images)
-                .FirstOrDefaultAsync(i => i.Id == id);
+                .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted); // Only if not deleted
 
             if (item == null)
             {
@@ -243,13 +243,14 @@ namespace InventoryManagement.Services.Items
 
             return itemDto;
         }
+
         public async Task<IEnumerable<ItemDto>> GetItemsByStore(Guid storeId, ClaimsPrincipal userPrincipal)
         {
             // Verify the user owns the store
             await _storeService.GetStoreById(storeId, userPrincipal);
 
             var items = await _context.Items
-                .Where(i => i.StoreId == storeId)
+                .Where(i => i.StoreId == storeId && !i.IsDeleted) // Only non-deleted items
                 .Include(i => i.Category)
                 .Include(i => i.Attributes)
                 .Include(i => i.Images)
@@ -264,7 +265,7 @@ namespace InventoryManagement.Services.Items
             await _categoryService.GetCategoryById(categoryId, userPrincipal);
 
             var items = await _context.Items
-                .Where(i => i.CategoryId == categoryId)
+                .Where(i => i.CategoryId == categoryId && !i.IsDeleted) // Only non-deleted items
                 .Include(i => i.Category)
                 .Include(i => i.Attributes)
                 .Include(i => i.Images)
@@ -273,13 +274,11 @@ namespace InventoryManagement.Services.Items
             return _mapper.Map<IEnumerable<ItemDto>>(items);
         }
 
-     
-
         public async Task DeleteItem(Guid id, ClaimsPrincipal userPrincipal)
         {
             var item = await _context.Items
                 .Include(i => i.Store)
-                .FirstOrDefaultAsync(i => i.Id == id);
+                .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted); // Only if not already deleted
 
             if (item == null)
             {
@@ -289,7 +288,9 @@ namespace InventoryManagement.Services.Items
             // Verify the user owns the store
             await _storeService.GetStoreById(item.StoreId, userPrincipal);
 
-            _context.Items.Remove(item);
+            // Soft delete instead of removing
+            item.IsDeleted = true;
+            item.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
         }
 
@@ -299,7 +300,9 @@ namespace InventoryManagement.Services.Items
             await _storeService.GetStoreById(storeId, userPrincipal);
 
             var items = await _context.Items
-                .Where(i => i.StoreId == storeId && i.Quantity <= i.LowStockThreshold)
+                .Where(i => i.StoreId == storeId && 
+                          i.Quantity <= i.LowStockThreshold &&
+                          !i.IsDeleted) // Only non-deleted items
                 .Include(i => i.Category)
                 .ToListAsync();
 
@@ -312,7 +315,7 @@ namespace InventoryManagement.Services.Items
             await _storeService.GetStoreById(storeId, userPrincipal);
 
             var locations = await _context.Items
-                .Where(i => i.StoreId == storeId)
+                .Where(i => i.StoreId == storeId && !i.IsDeleted) // Only non-deleted items
                 .Select(i => i.StorageLocation)
                 .Distinct()
                 .OrderBy(l => l)
@@ -335,7 +338,7 @@ namespace InventoryManagement.Services.Items
             var query = _context.Items
                 .Include(i => i.Category)
                 .Include(i => i.Attributes)
-                .Where(i => i.StoreId == storeId);
+                .Where(i => i.StoreId == storeId && !i.IsDeleted); // Only non-deleted items
 
             if (!string.IsNullOrEmpty(searchTerm))
             {
