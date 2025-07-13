@@ -27,7 +27,7 @@ namespace InventoryManagement.Services.ECommerce
         public async Task<IEnumerable<CategoryDto>> GetShopCategoriesByStore(Guid storeId)
         {
             var categories = await _context.Categories
-                .Where(c => c.StoreId == storeId)
+                .Where(c => c.StoreId == storeId && !c.IsDeleted)
                 .ToListAsync();
 
             return _mapper.Map<IEnumerable<CategoryDto>>(categories);
@@ -36,7 +36,7 @@ namespace InventoryManagement.Services.ECommerce
         public async Task<IEnumerable<ItemDto>> GetShopItemsByStore(Guid storeId)
         {
             var items = await _context.Items
-                .Where(i => i.StoreId == storeId)
+                .Where(i => i.StoreId == storeId && !i.IsDeleted)
                 .Include(i => i.Category)
                 .Include(i => i.Attributes)
                 .Include(i => i.Images)
@@ -48,7 +48,7 @@ namespace InventoryManagement.Services.ECommerce
         public async Task<IEnumerable<ItemDto>> GetShopItemsByCategory(Guid categoryId)
         {
             var items = await _context.Items
-                .Where(i => i.CategoryId == categoryId)
+                .Where(i => i.CategoryId == categoryId && !i.IsDeleted)
                 .Include(i => i.Category)
                 .Include(i => i.Attributes)
                 .Include(i => i.Images)
@@ -63,7 +63,7 @@ namespace InventoryManagement.Services.ECommerce
                 .Include(i => i.Category)
                 .Include(i => i.Attributes)
                 .Include(i => i.Images)
-                .FirstOrDefaultAsync(i => i.Id == id);
+                .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted);
 
             if (item == null)
             {
