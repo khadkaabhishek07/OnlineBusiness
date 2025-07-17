@@ -40,6 +40,30 @@ namespace InventoryManagement.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while creating the item");
             }
         }
+        
+        [HttpPost("bulk")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<IEnumerable<ItemDto>>> CreateItemsInBulk([FromForm] BulkItemCreateDto bulkItemDto)
+        {
+            try
+            {
+                var items = await _itemService.CreateItemsInBulk(bulkItemDto, User);
+                return Ok(items);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return StatusCode(StatusCodes.Status502BadGateway, ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while creating items in bulk");
+            }
+        }
+
 
         [HttpGet("store/{storeId}")]
         public async Task<ActionResult<IEnumerable<ItemDto>>> GetItemsByStore(Guid storeId)

@@ -6,6 +6,7 @@ namespace InventoryManagement.Services.Items
     public interface IItemService
     {
         Task<ItemDto> CreateItem(ItemCreateDto itemDto, ClaimsPrincipal user);
+        Task<IEnumerable<ItemDto>> CreateItemsInBulk(BulkItemCreateDto bulkItemDto, ClaimsPrincipal user);
         Task<IEnumerable<ItemDto>> GetItemsByStore(Guid storeId, ClaimsPrincipal user);
         Task<IEnumerable<ItemDto>> GetItemsByCategory(Guid categoryId, ClaimsPrincipal user);
         Task<ItemDto> GetItemById(Guid id, ClaimsPrincipal user);

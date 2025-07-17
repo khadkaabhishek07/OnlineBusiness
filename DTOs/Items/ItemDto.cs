@@ -1,5 +1,6 @@
 ﻿using InventoryManagement.DTOs.ItemImages;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
 
 namespace InventoryManagement.DTOs.Items
 {
@@ -17,6 +18,7 @@ namespace InventoryManagement.DTOs.Items
         public int StorageLocation { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
+        public string Supplier { get; set; }
         public Guid CategoryId { get; set; }
         public Guid StoreId { get; set; }
         public string CategoryName { get; set; }
@@ -52,6 +54,8 @@ namespace InventoryManagement.DTOs.Items
         [Required]
         [Range(1, int.MaxValue)]
         public int StorageLocation { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public string Supplier { get; set; }
 
         [Required]
         public Guid CategoryId { get; set; }
@@ -93,6 +97,7 @@ namespace InventoryManagement.DTOs.Items
         [Required]
         [Range(1, int.MaxValue)]
         public int StorageLocation { get; set; }
+        public string Supplier { get; set; }
 
         [Required]
         public Guid CategoryId { get; set; }
@@ -103,5 +108,62 @@ namespace InventoryManagement.DTOs.Items
         public Dictionary<string, string> Attributes { get; set; } = new Dictionary<string, string>();
         public List<IFormFile> ImageFiles { get; set; } = new List<IFormFile>();
         public List<Guid> ImagesToDelete { get; set; } = new List<Guid>();
+    }
+    
+    public class BulkItemCreateDto
+    {
+        [Required]
+        [FromForm]
+        public ItemBaseInfoDto BaseInfo { get; set; }
+
+        [Required]
+        [FromForm]
+        public List<ItemVariantDto> Variants { get; set; } = new List<ItemVariantDto>();
+    }
+
+    public class ItemBaseInfoDto
+    {
+        [Required]
+        public string Name { get; set; }
+
+        public string Description { get; set; }
+
+        [Required]
+        [Range(0, double.MaxValue)]
+        public decimal CostPrice { get; set; }
+
+        [Required]
+        [Range(0, 100)]
+        public decimal ProfitMarginPercentage { get; set; }
+
+        [Range(0, int.MaxValue)]
+        public int LowStockThreshold { get; set; } = 5;
+
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public string Supplier { get; set; }
+
+        [Required]
+        public Guid CategoryId { get; set; }
+
+        [Required]
+        public Guid StoreId { get; set; }
+
+        [Required]
+        public string ProductType { get; set; }
+
+        public List<IFormFile> ImageFiles { get; set; } = new List<IFormFile>();
+    }
+
+    public class ItemVariantDto
+    {
+        [Required]
+        public int Quantity { get; set; }
+
+        [Required]
+        [Range(1, int.MaxValue)]
+        public int StorageLocation { get; set; }
+
+        [Required]
+        public Dictionary<string, string> Attributes { get; set; } = new Dictionary<string, string>();
     }
 }
