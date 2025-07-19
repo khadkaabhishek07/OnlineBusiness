@@ -32,16 +32,16 @@ namespace InventoryManagement.Services.Dashboard
 
             var stats = new InventoryStatsDto
             {
-                TotalItems = await _context.Items.CountAsync(i => i.StoreId == storeId),
-                TotalCategories = await _context.Categories.CountAsync(c => c.StoreId == storeId),
+                TotalItems = await _context.Items.CountAsync(i => i.StoreId == storeId && !i.IsDeleted),
+                TotalCategories = await _context.Categories.CountAsync(c => c.StoreId == storeId && !c.IsDeleted),
                 LowStockItems = await _context.Items
-                    .Where(i => i.StoreId == storeId && i.Quantity <= i.LowStockThreshold)
+                    .Where(i => i.StoreId == storeId && i.Quantity <= i.LowStockThreshold && !i.IsDeleted)
                     .CountAsync(),
                 OutOfStockItems = await _context.Items
-                    .Where(i => i.StoreId == storeId && i.Quantity == 0)
+                    .Where(i => i.StoreId == storeId && i.Quantity == 0 && !i.IsDeleted)
                     .CountAsync(),
                 ItemsByCategory = await _context.Categories
-                    .Where(c => c.StoreId == storeId)
+                    .Where(c => c.StoreId == storeId && !c.IsDeleted)
                     .Select(c => new CategoryItemCountDto
                     {
                         CategoryName = c.Name,

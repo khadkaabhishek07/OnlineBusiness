@@ -12,7 +12,7 @@ public class Item
     public int Quantity { get; set; }
     public int LowStockThreshold { get; set; } = 5;
     public int StorageLocation { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public bool IsDeleted { get; set; } = false; 
     public string Supplier { get; set; }
