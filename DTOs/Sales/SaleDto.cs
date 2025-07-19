@@ -16,6 +16,8 @@ namespace InventoryManagement.DTOs.Sales
         public List<SaleItemDto> Items { get; set; }
         public DiscountType DiscountType { get; set; } 
         public decimal DiscountValue { get; set; } 
+        public PaymentMethod PaymentMethod { get; set; } 
+        public DateTime? SaleDate { get; set; }
     }
 
     public class SaleItemResponseDto
@@ -48,6 +50,7 @@ namespace InventoryManagement.DTOs.Sales
         public string CustomerName { get; set; }
         public string SellerId { get; set; }
         public string SellerName { get; set; }
+        public PaymentMethod PaymentMethod { get; set; }
         public List<SaleItemResponseDto> Items { get; set; }
     }
 

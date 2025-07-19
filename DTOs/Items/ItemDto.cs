@@ -54,7 +54,7 @@ namespace InventoryManagement.DTOs.Items
         [Required]
         [Range(1, int.MaxValue)]
         public int StorageLocation { get; set; }
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; }
         public string Supplier { get; set; }
 
         [Required]

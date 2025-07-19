@@ -113,5 +113,48 @@ namespace InventoryManagement.Controllers
                 return NotFound(ex.Message);
             }
         }
+        
+        [HttpGet("bill/{saleId}")]
+        public async Task<IActionResult> GenerateBill(Guid saleId)
+        {
+            try
+            {
+                var pdfBytes = await _saleService.GenerateBillPdf(saleId, User);
+                return File(pdfBytes, "application/pdf", $"Invoice_{saleId}.pdf");
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
+        [HttpGet("report/{storeId}")]
+        public async Task<IActionResult> GenerateSalesReport(
+            Guid storeId,
+            [FromQuery] DateTime fromDate,
+            [FromQuery] DateTime toDate)
+        {
+            try
+            {
+                var pdfBytes = await _saleService.GenerateSalesReportPdf(fromDate, toDate, storeId, User);
+                return File(pdfBytes, "application/pdf", $"SalesReport_{fromDate:yyyyMMdd}_to_{toDate:yyyyMMdd}.pdf");
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }

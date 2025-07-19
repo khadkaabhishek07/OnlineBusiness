@@ -10,6 +10,7 @@
         public DiscountType DiscountType { get; set; }
         public decimal DiscountValue { get; set; } 
         public string Notes { get; set; }
+        public PaymentMethod PaymentMethod { get; set; } 
 
         // Foreign keys
         public Guid StoreId { get; set; }
@@ -30,5 +31,13 @@
         None = 0,
         Percentage = 1,
         FixedAmount = 2
+    }
+    
+    public enum PaymentMethod 
+    {
+        Cash = 0,
+        OnlineWallet = 1,
+        MobileBanking = 2,
+        Credit = 3
     }
 }

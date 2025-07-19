@@ -10,5 +10,7 @@ namespace InventoryManagement.Services.Sales
         Task<SaleResponseDto> GetSaleById(Guid id, ClaimsPrincipal user);
         Task DeleteSale(Guid id, ClaimsPrincipal user);
         Task<CustomerTransactionHistoryDto> GetCustomerTransactionHistory(string customerId, Guid storeId, ClaimsPrincipal user);
+        Task<byte[]> GenerateBillPdf(Guid saleId, ClaimsPrincipal userPrincipal);
+        Task<byte[]> GenerateSalesReportPdf(DateTime fromDate, DateTime toDate, Guid storeId, ClaimsPrincipal userPrincipal);
     }
 }
