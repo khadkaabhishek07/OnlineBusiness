@@ -20,6 +20,8 @@ using System.Text.Json;
 using InventoryManagement.Services.ItemImages;
 using InventoryManagement.Services.ECommerce;
 using InventoryManagement.Services.Stickers;
+using QuestPDF.Infrastructure;
+
 //using InventoryManagement.Services.Users;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -152,6 +154,9 @@ builder.Services.AddSwaggerGen(c =>
         }
     });
 });
+
+QuestPDF.Settings.License = LicenseType.Community;
+
 
 var app = builder.Build();
 
