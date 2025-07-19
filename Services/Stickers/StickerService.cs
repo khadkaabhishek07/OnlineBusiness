@@ -158,12 +158,12 @@ namespace InventoryManagement.Services.Stickers
                                     .FontSize(8); // Price text
                             });
 
-                            //column.Item().Text(text =>
-                            //{
-                            //    text.AlignCenter();
-                            //    text.Span($"www.ekosah.com")
-                            //        .FontSize(4);
-                            //});
+                            column.Item().Text(text =>
+                            {
+                                text.AlignCenter();
+                                text.Span($"www.ekosah.com")
+                                    .FontSize(6);
+                            });
                         });
                 }
             });

@@ -431,8 +431,7 @@ namespace InventoryManagement.Services.Sales
                                     {
                                         return container
                                             .Background(Colors.Grey.Lighten2)
-                                            .Padding(5)
-                                            .Border(2);
+                                            .Padding(5);
                                     }
                                 });
 
