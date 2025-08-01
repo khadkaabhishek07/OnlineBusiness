@@ -107,107 +107,107 @@ namespace InventoryManagement.Services.Items
             return await GetItemById(item.Id, userPrincipal);
         }
         
-public async Task<IEnumerable<ItemDto>> CreateItemsInBulk(BulkItemCreateDto bulkItemDto, ClaimsPrincipal userPrincipal)
-{
-    // Validate store and category
-    await _storeService.GetStoreById(bulkItemDto.BaseInfo.StoreId, userPrincipal);
-    await _categoryService.GetCategoryById(bulkItemDto.BaseInfo.CategoryId, userPrincipal); // ✅ Corrected
-
-    using var transaction = await _context.Database.BeginTransactionAsync(); // ✅ Add transaction
-    try
-    {
-        var createdItems = new List<ItemDto>();
-        var sellingPrice = bulkItemDto.BaseInfo.CostPrice * (1 + (bulkItemDto.BaseInfo.ProfitMarginPercentage / 100));
-
-        // Upload shared images
-        var images = new List<ItemImage>();
-        if (bulkItemDto.BaseInfo.ImageFiles?.Count > 0)
+        public async Task<IEnumerable<ItemDto>> CreateItemsInBulk(BulkItemCreateDto bulkItemDto, ClaimsPrincipal userPrincipal)
         {
-            foreach (var imageFile in bulkItemDto.BaseInfo.ImageFiles)
+            // Validate store and category
+            await _storeService.GetStoreById(bulkItemDto.BaseInfo.StoreId, userPrincipal);
+            await _categoryService.GetCategoryById(bulkItemDto.BaseInfo.CategoryId, userPrincipal); // ✅ Corrected
+
+            using var transaction = await _context.Database.BeginTransactionAsync(); // ✅ Add transaction
+            try
             {
-                var imageDto = await _imageService.UploadImage(imageFile);
-                images.Add(new ItemImage
+                var createdItems = new List<ItemDto>();
+                var sellingPrice = bulkItemDto.BaseInfo.CostPrice * (1 + (bulkItemDto.BaseInfo.ProfitMarginPercentage / 100));
+
+                // Upload shared images
+                var images = new List<ItemImage>();
+                if (bulkItemDto.BaseInfo.ImageFiles?.Count > 0)
                 {
-                    ImageUrl = imageDto.ImageUrl,
-                    ThumbnailUrl = imageDto.ThumbnailUrl,
-                    DisplayUrl = imageDto.DisplayUrl,
-                    DeleteUrl = imageDto.DeleteUrl,
-                    IsPrimary = images.Count == 0
-                });
+                    foreach (var imageFile in bulkItemDto.BaseInfo.ImageFiles)
+                    {
+                        var imageDto = await _imageService.UploadImage(imageFile);
+                        images.Add(new ItemImage
+                        {
+                            ImageUrl = imageDto.ImageUrl,
+                            ThumbnailUrl = imageDto.ThumbnailUrl,
+                            DisplayUrl = imageDto.DisplayUrl,
+                            DeleteUrl = imageDto.DeleteUrl,
+                            IsPrimary = images.Count == 0
+                        });
+                    }
+                }
+
+                foreach (var variant in bulkItemDto.Variants)
+                {
+                    var item = new Item
+                    {
+                        Name = bulkItemDto.BaseInfo.Name,
+                        Description = bulkItemDto.BaseInfo.Description,
+                        CostPrice = bulkItemDto.BaseInfo.CostPrice,
+                        ProfitMarginPercentage = bulkItemDto.BaseInfo.ProfitMarginPercentage,
+                        Price = Math.Round(sellingPrice, 2),
+                        Quantity = variant.Quantity,
+                        LowStockThreshold = bulkItemDto.BaseInfo.LowStockThreshold,
+                        StorageLocation = variant.StorageLocation,
+                        CreatedAt = bulkItemDto.BaseInfo.CreatedAt,
+                        Supplier = bulkItemDto.BaseInfo.Supplier,
+                        CategoryId = bulkItemDto.BaseInfo.CategoryId,
+                        StoreId = bulkItemDto.BaseInfo.StoreId,
+                        ProductType = bulkItemDto.BaseInfo.ProductType,
+                        IsDeleted = false
+                    };
+
+                    // ✅ Validate item model
+                    var validationResults = new List<ValidationResult>();
+                    var isValid = Validator.TryValidateObject(item, new ValidationContext(item), validationResults, true);
+                    if (!isValid)
+                    {
+                        throw new ValidationException(string.Join(", ", validationResults.Select(v => v.ErrorMessage)));
+                    }
+
+                    // Add variant attributes
+                    foreach (var attribute in variant.Attributes)
+                    {
+                        item.Attributes.Add(new ItemAttribute
+                        {
+                            AttributeName = attribute.Key,
+                            AttributeValue = attribute.Value
+                        });
+                    }
+
+                    // Clone shared images
+                    foreach (var image in images)
+                    {
+                        item.Images.Add(new ItemImage
+                        {
+                            ImageUrl = image.ImageUrl,
+                            ThumbnailUrl = image.ThumbnailUrl,
+                            DisplayUrl = image.DisplayUrl,
+                            DeleteUrl = image.DeleteUrl,
+                            IsPrimary = item.Images.Count == 0
+                        });
+                    }
+
+                    _context.Items.Add(item);
+                    await _context.SaveChangesAsync(); // Save one at a time (safe for now)
+
+                    var createdItem = await GetItemById(item.Id, userPrincipal);
+                    if (createdItem == null)
+                        throw new Exception("Failed to retrieve created item");
+
+                    createdItems.Add(createdItem);
+                }
+
+                await transaction.CommitAsync(); // ✅ Commit all changes
+                return createdItems;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                Console.WriteLine($"Error creating bulk items: {ex.Message}");
+                throw;
             }
         }
-
-        foreach (var variant in bulkItemDto.Variants)
-        {
-            var item = new Item
-            {
-                Name = bulkItemDto.BaseInfo.Name,
-                Description = bulkItemDto.BaseInfo.Description,
-                CostPrice = bulkItemDto.BaseInfo.CostPrice,
-                ProfitMarginPercentage = bulkItemDto.BaseInfo.ProfitMarginPercentage,
-                Price = Math.Round(sellingPrice, 2),
-                Quantity = variant.Quantity,
-                LowStockThreshold = bulkItemDto.BaseInfo.LowStockThreshold,
-                StorageLocation = variant.StorageLocation,
-                CreatedAt = bulkItemDto.BaseInfo.CreatedAt,
-                Supplier = bulkItemDto.BaseInfo.Supplier,
-                CategoryId = bulkItemDto.BaseInfo.CategoryId,
-                StoreId = bulkItemDto.BaseInfo.StoreId,
-                ProductType = bulkItemDto.BaseInfo.ProductType,
-                IsDeleted = false
-            };
-
-            // ✅ Validate item model
-            var validationResults = new List<ValidationResult>();
-            var isValid = Validator.TryValidateObject(item, new ValidationContext(item), validationResults, true);
-            if (!isValid)
-            {
-                throw new ValidationException(string.Join(", ", validationResults.Select(v => v.ErrorMessage)));
-            }
-
-            // Add variant attributes
-            foreach (var attribute in variant.Attributes)
-            {
-                item.Attributes.Add(new ItemAttribute
-                {
-                    AttributeName = attribute.Key,
-                    AttributeValue = attribute.Value
-                });
-            }
-
-            // Clone shared images
-            foreach (var image in images)
-            {
-                item.Images.Add(new ItemImage
-                {
-                    ImageUrl = image.ImageUrl,
-                    ThumbnailUrl = image.ThumbnailUrl,
-                    DisplayUrl = image.DisplayUrl,
-                    DeleteUrl = image.DeleteUrl,
-                    IsPrimary = item.Images.Count == 0
-                });
-            }
-
-            _context.Items.Add(item);
-            await _context.SaveChangesAsync(); // Save one at a time (safe for now)
-
-            var createdItem = await GetItemById(item.Id, userPrincipal);
-            if (createdItem == null)
-                throw new Exception("Failed to retrieve created item");
-
-            createdItems.Add(createdItem);
-        }
-
-        await transaction.CommitAsync(); // ✅ Commit all changes
-        return createdItems;
-    }
-    catch (Exception ex)
-    {
-        await transaction.RollbackAsync();
-        Console.WriteLine($"Error creating bulk items: {ex.Message}");
-        throw;
-    }
-}
 
         public async Task<ItemDto> UpdateItem(Guid id, ItemUpdateDto itemDto, ClaimsPrincipal userPrincipal)
         {

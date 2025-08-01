@@ -84,5 +84,55 @@ namespace InventoryManagement.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        
+        // Add these endpoints to the CustomersController
+
+        [HttpPut("{storeId}/{customerId}")]
+        public async Task<IActionResult> UpdateCustomer(Guid storeId, string customerId, [FromBody] UpdateCustomerDTO customerDto)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null)
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                var customer = await _customerService.UpdateCustomerAsync(customerId, storeId, currentUser.Id, customerDto);
+                return Ok(customer);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
+        [HttpPatch("{storeId}/{customerId}/disable")]
+        public async Task<IActionResult> DisableCustomer(Guid storeId, string customerId)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null)
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                var result = await _customerService.DisableCustomerAsync(customerId, storeId, currentUser.Id);
+                return result ? Ok() : BadRequest("Failed to disable customer");
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
     }
 }
