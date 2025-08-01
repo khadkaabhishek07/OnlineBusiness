@@ -34,7 +34,7 @@ namespace InventoryManagement.DTOs.Items
         [Required]
         public string Name { get; set; }
 
-        public string Description { get; set; }
+        public string? Description { get; set; }
 
         [Required]
         [Range(0, double.MaxValue)]
@@ -77,7 +77,7 @@ namespace InventoryManagement.DTOs.Items
         [Required]
         public string Name { get; set; }
 
-        public string Description { get; set; }
+        public string? Description { get; set; }
 
         [Required]
         [Range(0, double.MaxValue)]
@@ -126,7 +126,7 @@ namespace InventoryManagement.DTOs.Items
         [Required]
         public string Name { get; set; }
 
-        public string Description { get; set; }
+        public string? Description { get; set; }
 
         [Required]
         [Range(0, double.MaxValue)]

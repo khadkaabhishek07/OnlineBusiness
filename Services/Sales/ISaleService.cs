@@ -12,5 +12,6 @@ namespace InventoryManagement.Services.Sales
         Task<CustomerTransactionHistoryDto> GetCustomerTransactionHistory(string customerId, Guid storeId, ClaimsPrincipal user);
         Task<byte[]> GenerateBillPdf(Guid saleId, ClaimsPrincipal userPrincipal);
         Task<byte[]> GenerateSalesReportPdf(DateTime fromDate, DateTime toDate, Guid storeId, ClaimsPrincipal userPrincipal);
+        Task<SaleResponseDto> UpdateSale(Guid saleId, SaleUpdateDto saleDto, ClaimsPrincipal user);
     }
 }

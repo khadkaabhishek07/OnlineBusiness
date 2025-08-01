@@ -641,5 +641,199 @@ namespace InventoryManagement.Services.Sales
 
             return document.GeneratePdf();
         }
+        
+        public async Task<SaleResponseDto> UpdateSale(Guid saleId, SaleUpdateDto saleDto, ClaimsPrincipal userPrincipal)
+        {
+            // Validate seller/user
+            var seller = await _userManager.GetUserAsync(userPrincipal);
+            if (seller == null)
+            {
+                throw new UnauthorizedAccessException("User not found");
+            }
+
+            // Get the existing sale with all related data
+            var sale = await _context.Sales
+                .Include(s => s.Store)
+                .Include(s => s.Customer)
+                .Include(s => s.Seller)
+                .Include(s => s.SaleItems)
+                    .ThenInclude(si => si.Item)
+                .FirstOrDefaultAsync(s => s.Id == saleId);
+
+            if (sale == null)
+            {
+                throw new KeyNotFoundException("Sale not found");
+            }
+
+            // Verify the user owns the store
+            await _storeService.GetStoreById(sale.StoreId, userPrincipal);
+
+            // Validate items
+            if (saleDto.Items == null || saleDto.Items.Count == 0)
+            {
+                throw new InvalidOperationException("At least one item must be specified for update");
+            }
+
+            // Create a dictionary of existing sale items for quick lookup
+            var existingItemsDict = sale.SaleItems.ToDictionary(si => si.ItemId);
+
+            // Track changes to recalculate totals
+            decimal totalAmountChange = 0;
+            decimal totalCostChange = 0;
+            var itemsToProcess = new List<(SaleItem existingItem, SaleItemUpdateDto updateDto)>();
+
+            // Validate all updates before making any changes
+            foreach (var itemDto in saleDto.Items)
+            {
+                if (!existingItemsDict.TryGetValue(itemDto.ItemId, out var existingItem))
+                {
+                    throw new KeyNotFoundException($"Item with ID {itemDto.ItemId} not found in original sale");
+                }
+
+                if (itemDto.OriginalQuantity != existingItem.Quantity)
+                {
+                    throw new InvalidOperationException($"Original quantity doesn't match for item {itemDto.ItemId}");
+                }
+
+                if (itemDto.NewQuantity < 0)
+                {
+                    throw new InvalidOperationException($"New quantity cannot be negative for item {itemDto.ItemId}");
+                }
+
+                if (itemDto.IsReturned && itemDto.NewQuantity > itemDto.OriginalQuantity)
+                {
+                    throw new InvalidOperationException($"Cannot return more items than were originally purchased for item {itemDto.ItemId}");
+                }
+
+                if (itemDto.ExchangeItemId.HasValue && itemDto.ExchangeQuantity.HasValue)
+                {
+                    if (itemDto.ExchangeQuantity <= 0)
+                    {
+                        throw new InvalidOperationException("Exchange quantity must be positive");
+                    }
+
+                    // Verify exchange item exists in the same store
+                    var exchangeItem = await _context.Items
+                        .FirstOrDefaultAsync(i => i.Id == itemDto.ExchangeItemId.Value && i.StoreId == sale.StoreId);
+
+                    if (exchangeItem == null)
+                    {
+                        throw new KeyNotFoundException($"Exchange item with ID {itemDto.ExchangeItemId} not found in store");
+                    }
+
+                    if (exchangeItem.Quantity < itemDto.ExchangeQuantity)
+                    {
+                        throw new InvalidOperationException($"Not enough quantity available for exchange item {exchangeItem.Name}. Available: {exchangeItem.Quantity}, Requested: {itemDto.ExchangeQuantity}");
+                    }
+                }
+
+                itemsToProcess.Add((existingItem, itemDto));
+            }
+
+            // Process all updates in a transaction
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                foreach (var (existingItem, itemDto) in itemsToProcess)
+                {
+                    var item = existingItem.Item;
+                    var quantityChange = itemDto.NewQuantity - itemDto.OriginalQuantity;
+
+                    // Handle returns (quantity reduced)
+                    if (itemDto.NewQuantity < itemDto.OriginalQuantity)
+                    {
+                        // Restore inventory for returned items
+                        var returnedQuantity = itemDto.OriginalQuantity - itemDto.NewQuantity;
+                        item.Quantity += returnedQuantity;
+                        item.UpdatedAt = DateTime.UtcNow;
+
+                        // Update cost calculations
+                        totalAmountChange -= returnedQuantity * existingItem.UnitPrice;
+                        totalCostChange -= returnedQuantity * item.CostPrice;
+                    }
+                    // Handle additional items (quantity increased)
+                    else if (itemDto.NewQuantity > itemDto.OriginalQuantity)
+                    {
+                        // Verify enough stock is available
+                        if (item.Quantity < (itemDto.NewQuantity - itemDto.OriginalQuantity))
+                        {
+                            throw new InvalidOperationException($"Not enough quantity available for item {item.Name}. Available: {item.Quantity}, Requested: {itemDto.NewQuantity - itemDto.OriginalQuantity}");
+                        }
+
+                        // Reduce inventory for additional items
+                        var additionalQuantity = itemDto.NewQuantity - itemDto.OriginalQuantity;
+                        item.Quantity -= additionalQuantity;
+                        item.UpdatedAt = DateTime.UtcNow;
+
+                        // Update cost calculations
+                        totalAmountChange += additionalQuantity * existingItem.UnitPrice;
+                        totalCostChange += additionalQuantity * item.CostPrice;
+                    }
+
+                    // Handle exchanges
+                    if (itemDto.ExchangeItemId.HasValue && itemDto.ExchangeQuantity.HasValue)
+                    {
+                        var exchangeItem = await _context.Items.FindAsync(itemDto.ExchangeItemId.Value);
+                        
+                        // Reduce inventory for the new exchange item
+                        exchangeItem.Quantity -= itemDto.ExchangeQuantity.Value;
+                        exchangeItem.UpdatedAt = DateTime.UtcNow;
+
+                        // Add the exchange item to the sale
+                        var exchangeSaleItem = new SaleItem
+                        {
+                            ItemId = exchangeItem.Id,
+                            Quantity = itemDto.ExchangeQuantity.Value,
+                            UnitPrice = exchangeItem.Price,
+                            TotalPrice = exchangeItem.Price * itemDto.ExchangeQuantity.Value,
+                            Item = exchangeItem
+                        };
+
+                        sale.SaleItems.Add(exchangeSaleItem);
+
+                        // Update cost calculations
+                        totalAmountChange += exchangeSaleItem.TotalPrice;
+                        totalCostChange += exchangeItem.CostPrice * itemDto.ExchangeQuantity.Value;
+                    }
+
+                    // Update the existing sale item quantity
+                    if (itemDto.NewQuantity != itemDto.OriginalQuantity)
+                    {
+                        existingItem.Quantity = itemDto.NewQuantity;
+                        existingItem.TotalPrice = existingItem.UnitPrice * itemDto.NewQuantity;
+                    }
+
+                    // Mark item as returned if fully returned
+                    if (itemDto.IsReturned && itemDto.NewQuantity == 0)
+                    {
+                        _context.SaleItems.Remove(existingItem);
+                    }
+                }
+
+                // Update sale totals
+                sale.TotalAmount += totalAmountChange;
+                
+                // Recalculate discount if it was percentage-based
+                if (sale.DiscountType == DiscountType.Percentage)
+                {
+                    sale.DiscountAmount = sale.TotalAmount * (sale.DiscountValue / 100m);
+                }
+                
+                sale.DiscountedTotalPrice = sale.TotalAmount - sale.DiscountAmount;
+                sale.Notes = saleDto.Notes;
+                sale.PaymentMethod = saleDto.PaymentMethod;
+                sale.SellerId = seller.Id;
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return await GetSaleById(sale.Id, userPrincipal);
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
     }
 }

@@ -38,6 +38,7 @@
         Cash = 0,
         OnlineWallet = 1,
         MobileBanking = 2,
-        Credit = 3
+        Credit = 3,
+        PartialPayment = 4
     }
 }

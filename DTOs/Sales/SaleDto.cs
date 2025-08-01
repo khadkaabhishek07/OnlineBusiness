@@ -75,4 +75,21 @@ namespace InventoryManagement.DTOs.Sales
         public decimal DiscountValue { get; set; }
         public List<SaleItemResponseDto> Items { get; set; }
     }
+    
+    public class SaleItemUpdateDto
+    {
+        public Guid ItemId { get; set; }
+        public int OriginalQuantity { get; set; }
+        public int NewQuantity { get; set; }
+        public bool IsReturned { get; set; }
+        public Guid? ExchangeItemId { get; set; }
+        public int? ExchangeQuantity { get; set; }
+    }
+
+    public class SaleUpdateDto
+    {
+        public List<SaleItemUpdateDto> Items { get; set; }
+        public string Notes { get; set; }
+        public PaymentMethod PaymentMethod { get; set; }
+    }
 }

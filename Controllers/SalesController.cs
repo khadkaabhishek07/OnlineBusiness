@@ -92,6 +92,28 @@ namespace InventoryManagement.Controllers
                 return NotFound(ex.Message);
             }
         }
+        
+        [HttpPut("{saleId}")]
+        public async Task<ActionResult<SaleResponseDto>> UpdateSale(Guid saleId, [FromBody] SaleUpdateDto saleDto)
+        {
+            try
+            {
+                var sale = await _saleService.UpdateSale(saleId, saleDto, User);
+                return Ok(sale);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
 
         // In SalesController.cs
         [HttpGet("customer/{customerId}/{storeId}")]

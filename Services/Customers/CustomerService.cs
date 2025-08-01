@@ -103,6 +103,7 @@ namespace InventoryManagement.Services.Customers
                 .Where(sc => sc.StoreId == storeId)
                 .Include(sc => sc.Customer)
                 .Select(sc => sc.Customer)
+                .Where(c => c.IsActive)
                 .ToListAsync();
 
             return customers;
@@ -156,6 +157,64 @@ namespace InventoryManagement.Services.Customers
                         : thisYearDob;
                 })
                 .ToList();
+        }
+        
+        public async Task<User> UpdateCustomerAsync(string customerId, Guid storeId, string storeOwnerId, UpdateCustomerDTO customerDto)
+        {
+            // Verify the store exists and the user is the owner
+            var store = await _context.Stores.FirstOrDefaultAsync(s => s.Id == storeId && s.OwnerId == storeOwnerId);
+            if (store == null)
+            {
+                throw new InvalidOperationException("Store not found or you're not the owner");
+            }
+
+            // Verify the customer exists and belongs to this store
+            var storeCustomer = await _context.StoreCustomers
+                .Include(sc => sc.Customer)
+                .FirstOrDefaultAsync(sc => sc.StoreId == storeId && sc.CustomerId == customerId);
+            
+            if (storeCustomer == null)
+            {
+                throw new KeyNotFoundException("Customer not found in this store");
+            }
+
+            var customer = storeCustomer.Customer;
+
+            // Update properties
+            customer.FirstName = customerDto.FirstName;
+            customer.LastName = customerDto.LastName;
+            customer.PhoneNumber = customerDto.PhoneNumber;
+            customer.Address = customerDto.Address;
+            customer.DateOfBirth = customerDto.DateOfBirth;
+
+            await _userManager.UpdateAsync(customer);
+            return customer;
+        }
+
+        public async Task<bool> DisableCustomerAsync(string customerId, Guid storeId, string storeOwnerId)
+        {
+            // Verify the store exists and the user is the owner
+            var store = await _context.Stores.FirstOrDefaultAsync(s => s.Id == storeId && s.OwnerId == storeOwnerId);
+            if (store == null)
+            {
+                throw new InvalidOperationException("Store not found or you're not the owner");
+            }
+
+            // Verify the customer exists and belongs to this store
+            var storeCustomer = await _context.StoreCustomers
+                .Include(sc => sc.Customer)
+                .FirstOrDefaultAsync(sc => sc.StoreId == storeId && sc.CustomerId == customerId);
+            
+            if (storeCustomer == null)
+            {
+                throw new KeyNotFoundException("Customer not found in this store");
+            }
+
+            var customer = storeCustomer.Customer;
+            customer.IsActive = false;
+            
+            var result = await _userManager.UpdateAsync(customer);
+            return result.Succeeded;
         }
     }
 }
