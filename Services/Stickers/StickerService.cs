@@ -53,8 +53,10 @@ namespace InventoryManagement.Services.Stickers
             var allStickers = new List<StickerDto>();
             foreach (var item in items)
             {
-                var size = item.Attributes.FirstOrDefault(a => a.AttributeName == "size")?.AttributeValue ?? "";
-
+                var size = item.Attributes
+                    .FirstOrDefault(a => a.AttributeName.Equals("size", StringComparison.OrdinalIgnoreCase))
+                    ?.AttributeValue ?? "";
+                
                 for (int i = 0; i < item.Quantity; i++)
                 {
                     allStickers.Add(new StickerDto
