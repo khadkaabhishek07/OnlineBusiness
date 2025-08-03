@@ -374,7 +374,7 @@ namespace InventoryManagement.Services.Sales
             };
         }
         
-        public async Task<byte[]> GenerateBillPdf(Guid saleId, ClaimsPrincipal userPrincipal)
+       public async Task<byte[]> GenerateBillPdf(Guid saleId, ClaimsPrincipal userPrincipal)
         {
             var sale = await GetSaleById(saleId, userPrincipal);
 
@@ -398,7 +398,6 @@ namespace InventoryManagement.Services.Sales
                         {
                             column.Spacing(10);
 
-                            // Store information
                             column.Item().Text($"Store: {sale.StoreName}");
                             column.Item().Text($"Date: {sale.SaleDate:dd/MM/yyyy HH:mm}");
                             column.Item().Text($"Invoice #: {sale.Id}");
@@ -406,19 +405,17 @@ namespace InventoryManagement.Services.Sales
                             column.Item().Text($"Seller: {sale.SellerName}");
                             column.Item().Text($"Payment Method: {sale.PaymentMethod}");
 
-                            // Items table
                             column.Item().PaddingTop(15).Table(table =>
                             {
                                 table.ColumnsDefinition(columns =>
                                 {
-                                    columns.RelativeColumn(3); // Item
-                                    columns.RelativeColumn(1); // Qty
-                                    columns.RelativeColumn(1.5f); // Unit Price
-                                    columns.RelativeColumn(1.5f); // Total
-                                    columns.RelativeColumn(1); // Location
+                                    columns.RelativeColumn(3);
+                                    columns.RelativeColumn(1);
+                                    columns.RelativeColumn(1.5f);
+                                    columns.RelativeColumn(1.5f);
+                                    columns.RelativeColumn(1);
                                 });
 
-                                // Header
                                 table.Header(header =>
                                 {
                                     header.Cell().Element(CellStyle).Text("Item");
@@ -435,13 +432,12 @@ namespace InventoryManagement.Services.Sales
                                     }
                                 });
 
-                                // Items
                                 foreach (var item in sale.Items)
                                 {
                                     table.Cell().Element(CellStyle).Text(item.ItemName);
                                     table.Cell().Element(CellStyle).AlignRight().Text(item.Quantity.ToString());
-                                    table.Cell().Element(CellStyle).AlignRight().Text(item.UnitPrice.ToString("C"));
-                                    table.Cell().Element(CellStyle).AlignRight().Text(item.TotalPrice.ToString("C"));
+                                    table.Cell().Element(CellStyle).AlignRight().Text($"NPR {item.UnitPrice:N2}");
+                                    table.Cell().Element(CellStyle).AlignRight().Text($"NPR {item.TotalPrice:N2}");
                                     table.Cell().Element(CellStyle).AlignCenter().Text(item.StorageLocation.ToString());
 
                                     static IContainer CellStyle(IContainer container)
@@ -454,7 +450,6 @@ namespace InventoryManagement.Services.Sales
                                 }
                             });
 
-                            // Totals
                             column.Item().AlignRight().PaddingTop(10).Width(200).Table(table =>
                             {
                                 table.ColumnsDefinition(columns =>
@@ -464,7 +459,7 @@ namespace InventoryManagement.Services.Sales
                                 });
 
                                 table.Cell().Text("Subtotal:").SemiBold();
-                                table.Cell().AlignRight().Text(sale.TotalAmount.ToString("C"));
+                                table.Cell().AlignRight().Text($"NPR {sale.TotalAmount:N2}");
 
                                 if (sale.DiscountType != DiscountType.None)
                                 {
@@ -473,14 +468,13 @@ namespace InventoryManagement.Services.Sales
                                         : "Discount:";
 
                                     table.Cell().Text(discountText).SemiBold();
-                                    table.Cell().AlignRight().Text(sale.DiscountAmount.ToString("C"));
+                                    table.Cell().AlignRight().Text($"NPR {sale.DiscountAmount:N2}");
                                 }
 
                                 table.Cell().Text("Total:").SemiBold().FontSize(14);
-                                table.Cell().AlignRight().Text(sale.DiscountedTotalPrice.ToString("C")).SemiBold().FontSize(14);
+                                table.Cell().AlignRight().Text($"NPR {sale.DiscountedTotalPrice:N2}").SemiBold().FontSize(14);
                             });
 
-                            // Notes
                             if (!string.IsNullOrEmpty(sale.Notes))
                             {
                                 column.Item().PaddingTop(10).Text("Notes:").SemiBold();
@@ -490,19 +484,16 @@ namespace InventoryManagement.Services.Sales
 
                     page.Footer()
                         .AlignCenter()
-                        .Text(x =>
-                        {
-                            x.Span("Thank you for your business!").Italic();
-                        });
+                        .Text(x => x.Span("Thank you for your business!").Italic());
                 });
             });
 
             return document.GeneratePdf();
         }
 
+
         public async Task<byte[]> GenerateSalesReportPdf(DateTime fromDate, DateTime toDate, Guid storeId, ClaimsPrincipal userPrincipal)
         {
-            // Verify the user owns the store
             await _storeService.GetStoreById(storeId, userPrincipal);
 
             var sales = await _context.Sales
@@ -516,11 +507,8 @@ namespace InventoryManagement.Services.Sales
                 .ToListAsync();
 
             if (!sales.Any())
-            {
                 throw new InvalidOperationException("No sales found for the selected period");
-            }
 
-            // Calculate financial summary
             var totalSales = sales.Sum(s => s.DiscountedTotalPrice);
             var totalItems = sales.Sum(s => s.SaleItems.Sum(i => i.Quantity));
             var totalCost = sales.Sum(s => s.SaleItems.Sum(i => i.Item.CostPrice * i.Quantity));
@@ -547,25 +535,22 @@ namespace InventoryManagement.Services.Sales
                         {
                             column.Spacing(10);
 
-                            // Report details
                             column.Item().AlignCenter().Text($"Period: {fromDate:dd/MM/yyyy} to {toDate:dd/MM/yyyy}");
                             column.Item().Text($"Store: {sales.First().Store.Name}");
                             column.Item().Text($"Generated on: {DateTime.Now:dd/MM/yyyy HH:mm}").FontColor(Colors.Grey.Medium);
 
-                            // Sales summary table
                             column.Item().PaddingTop(15).Table(table =>
                             {
                                 table.ColumnsDefinition(columns =>
                                 {
-                                    columns.RelativeColumn(1.5f); // Date
-                                    columns.RelativeColumn(1.5f); // Invoice #
-                                    columns.RelativeColumn(2); // Customer
-                                    columns.RelativeColumn(1.5f); // Payment
-                                    columns.RelativeColumn(1.5f); // Amount
-                                    columns.RelativeColumn(1); // Items
+                                    columns.RelativeColumn(1.5f);
+                                    columns.RelativeColumn(1.5f);
+                                    columns.RelativeColumn(2);
+                                    columns.RelativeColumn(1.5f);
+                                    columns.RelativeColumn(1.5f);
+                                    columns.RelativeColumn(1);
                                 });
 
-                                // Header
                                 table.Header(header =>
                                 {
                                     header.Cell().Element(CellStyle).Text("Date");
@@ -583,14 +568,13 @@ namespace InventoryManagement.Services.Sales
                                     }
                                 });
 
-                                // Sales data
                                 foreach (var sale in sales)
                                 {
                                     table.Cell().Element(CellStyle).Text(sale.SaleDate.ToString("dd/MM/yyyy"));
                                     table.Cell().Element(CellStyle).Text(sale.Id.ToString().Substring(0, 8));
                                     table.Cell().Element(CellStyle).Text($"{sale.Customer.FirstName} {sale.Customer.LastName}");
                                     table.Cell().Element(CellStyle).Text(sale.PaymentMethod.ToString());
-                                    table.Cell().Element(CellStyle).AlignRight().Text(sale.DiscountedTotalPrice.ToString("C"));
+                                    table.Cell().Element(CellStyle).AlignRight().Text($"NPR {sale.DiscountedTotalPrice:N2}");
                                     table.Cell().Element(CellStyle).AlignCenter().Text(sale.SaleItems.Sum(i => i.Quantity).ToString());
 
                                     static IContainer CellStyle(IContainer container)
@@ -603,7 +587,6 @@ namespace InventoryManagement.Services.Sales
                                 }
                             });
 
-                            // Financial summary
                             column.Item().PaddingTop(20).Text("Financial Summary").SemiBold().FontSize(14);
                             column.Item().PaddingTop(5).Table(table =>
                             {
@@ -614,16 +597,16 @@ namespace InventoryManagement.Services.Sales
                                 });
 
                                 table.Cell().Text("Total Sales:").SemiBold();
-                                table.Cell().AlignRight().Text(totalSales.ToString("C"));
+                                table.Cell().AlignRight().Text($"NPR {totalSales:N2}");
 
                                 table.Cell().Text("Total Items Sold:").SemiBold();
                                 table.Cell().AlignRight().Text(totalItems.ToString());
 
                                 table.Cell().Text("Total Cost:").SemiBold();
-                                table.Cell().AlignRight().Text(totalCost.ToString("C"));
+                                table.Cell().AlignRight().Text($"NPR {totalCost:N2}");
 
                                 table.Cell().Text("Total Profit:").SemiBold().FontColor(Colors.Green.Darken3);
-                                table.Cell().AlignRight().Text(totalProfit.ToString("C")).FontColor(Colors.Green.Darken3);
+                                table.Cell().AlignRight().Text($"NPR {totalProfit:N2}").FontColor(Colors.Green.Darken3);
 
                                 table.Cell().Text("Profit Margin:").SemiBold();
                                 table.Cell().AlignRight().Text($"{profitMargin:F2}%");

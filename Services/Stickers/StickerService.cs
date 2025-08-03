@@ -12,6 +12,7 @@ using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Png;
 using SixLabors.ImageSharp.PixelFormats;
 using System.Security.Claims;
+using Microsoft.IdentityModel.Tokens;
 using ZXing;
 using ZXing.Common;
 using ZXing.ImageSharp;
@@ -38,7 +39,8 @@ namespace InventoryManagement.Services.Stickers
         public async Task<byte[]> GenerateStickersPdf(Guid storeId, List<Guid> itemIds, ClaimsPrincipal user)
         {
             // Verify the user owns the store
-            await _storeService.GetStoreById(storeId, user);
+            var storeDto = await _storeService.GetStoreById(storeId, user);
+            var storeName = storeDto.Name;
 
             // Get all items with their attributes ordered by ID for consistency
             var items = await _context.Items
@@ -61,7 +63,8 @@ namespace InventoryManagement.Services.Stickers
                         ItemName = item.Name,
                         Size = size,
                         Price = $"Rs. {item.Price:0.##}",
-                        StorageLocation = item.StorageLocation.ToString()
+                        StorageLocation = item.StorageLocation.ToString(),
+                        StoreName = storeName
                     });
                 }
             }
@@ -139,12 +142,17 @@ namespace InventoryManagement.Services.Stickers
                                     .FontSize(10); // Increased location text
                             });
 
+                            // Add the barcode text below the barcode
+                            column.Item().AlignCenter().Text(sticker.Barcode)
+                                .FontSize(6)
+                                .FontFamily(Fonts.Courier);
+
                             column.Item().Text(text =>
                             {
                                 text.AlignCenter();
                                 text.Span(sticker.ItemName)
                                     .Bold() // Made name bold
-                                    .FontSize(9) // Increased name size
+                                    .FontSize(8) // Increased name size
                                     .LineHeight(1f); // Better spacing
                             });
 
@@ -152,17 +160,17 @@ namespace InventoryManagement.Services.Stickers
                             {
                                 row.RelativeItem().AlignLeft()
                                     .Text($"Size: {sticker.Size}")
-                                    .FontSize(8); // Size text
+                                    .FontSize(6); // Size text
                                 row.RelativeItem().AlignRight()
                                     .Text(sticker.Price)
-                                    .FontSize(8); // Price text
+                                    .FontSize(6); // Price text
                             });
 
                             column.Item().Text(text =>
                             {
                                 text.AlignCenter();
-                                text.Span($"www.ekosah.com")
-                                    .FontSize(6);
+                                text.Span(sticker.StoreName)
+                                    .FontSize(8);
                             });
                         });
                 }

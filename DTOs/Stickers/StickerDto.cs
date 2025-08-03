@@ -7,5 +7,6 @@
         public string Size { get; set; }
         public string Price { get; set; }
         public string StorageLocation { get; set; }
+        public string StoreName { get; set; } 
     }
 }
