@@ -41,8 +41,8 @@ namespace InventoryManagement.DTOs.Items
         public decimal CostPrice { get; set; }
 
         [Required]
-        [Range(0, 100)]
-        public decimal ProfitMarginPercentage { get; set; }
+        [Range(0, double.MaxValue)]
+        public decimal Price { get; set; }
 
         [Required]
         [Range(0, int.MaxValue)]
@@ -68,7 +68,6 @@ namespace InventoryManagement.DTOs.Items
 
         public Dictionary<string, string> Attributes { get; set; } = new Dictionary<string, string>();
         public List<IFormFile> ImageFiles { get; set; } = new List<IFormFile>();
-
     }
 
     // ItemUpdateDto.cs
@@ -84,8 +83,8 @@ namespace InventoryManagement.DTOs.Items
         public decimal CostPrice { get; set; }
 
         [Required]
-        [Range(0, 100)]
-        public decimal ProfitMarginPercentage { get; set; }
+        [Range(0, double.MaxValue)]
+        public decimal Price { get; set; }
 
         [Required]
         [Range(0, int.MaxValue)]
@@ -133,8 +132,8 @@ namespace InventoryManagement.DTOs.Items
         public decimal CostPrice { get; set; }
 
         [Required]
-        [Range(0, 100)]
-        public decimal ProfitMarginPercentage { get; set; }
+        [Range(0, double.MaxValue)]
+        public decimal Price { get; set; }
 
         [Range(0, int.MaxValue)]
         public int LowStockThreshold { get; set; } = 5;

@@ -53,16 +53,16 @@ namespace InventoryManagement.Services.Items
             //    throw new InvalidOperationException("An item already exists at this storage location in the store");
             //}
 
-            // Calculate selling price
-            var sellingPrice = itemDto.CostPrice * (1 + (itemDto.ProfitMarginPercentage / 100));
+            // Calculate profit margin percentage 
+            var profitMarginPercentage = (itemDto.Price - itemDto.CostPrice) / itemDto.CostPrice * 100;
 
             var item = new Item
             {
                 Name = itemDto.Name,
                 Description = itemDto.Description,
                 CostPrice = itemDto.CostPrice,
-                ProfitMarginPercentage = itemDto.ProfitMarginPercentage,
-                Price = Math.Round(sellingPrice, 2),
+                ProfitMarginPercentage = Math.Round(profitMarginPercentage, 2),
+                Price = itemDto.Price,
                 Quantity = itemDto.Quantity,
                 LowStockThreshold = itemDto.LowStockThreshold,
                 StorageLocation = itemDto.StorageLocation,
@@ -71,7 +71,7 @@ namespace InventoryManagement.Services.Items
                 CategoryId = itemDto.CategoryId,
                 StoreId = itemDto.StoreId,
                 ProductType = itemDto.ProductType,
-                IsDeleted = false // Explicitly set to false
+                IsDeleted = false
             };
 
             // Add attributes
@@ -117,7 +117,8 @@ namespace InventoryManagement.Services.Items
             try
             {
                 var createdItems = new List<ItemDto>();
-                var sellingPrice = bulkItemDto.BaseInfo.CostPrice * (1 + (bulkItemDto.BaseInfo.ProfitMarginPercentage / 100));
+                // Calculate profit margin percentage
+                var profitMarginPercentage = (bulkItemDto.BaseInfo.Price - bulkItemDto.BaseInfo.CostPrice) / bulkItemDto.BaseInfo.CostPrice * 100;
 
                 // Upload shared images
                 var images = new List<ItemImage>();
@@ -144,8 +145,8 @@ namespace InventoryManagement.Services.Items
                         Name = bulkItemDto.BaseInfo.Name,
                         Description = bulkItemDto.BaseInfo.Description,
                         CostPrice = bulkItemDto.BaseInfo.CostPrice,
-                        ProfitMarginPercentage = bulkItemDto.BaseInfo.ProfitMarginPercentage,
-                        Price = Math.Round(sellingPrice, 2),
+                        ProfitMarginPercentage = Math.Round(profitMarginPercentage, 2),
+                        Price = bulkItemDto.BaseInfo.Price,
                         Quantity = variant.Quantity,
                         LowStockThreshold = bulkItemDto.BaseInfo.LowStockThreshold,
                         StorageLocation = variant.StorageLocation,
@@ -240,18 +241,18 @@ namespace InventoryManagement.Services.Items
             //    }
             //}
 
-            // Calculate new selling price if needed
-            if (item.CostPrice != itemDto.CostPrice || item.ProfitMarginPercentage != itemDto.ProfitMarginPercentage)
+            // Calculate new profit margin percentage if price or cost price changed
+            if (item.CostPrice != itemDto.CostPrice || item.Price != itemDto.Price)
             {
-                var sellingPrice = itemDto.CostPrice * (1 + (itemDto.ProfitMarginPercentage / 100));
-                item.Price = Math.Round(sellingPrice, 2);
+                var profitMarginPercentage = (itemDto.Price - itemDto.CostPrice) / itemDto.CostPrice * 100;
+                item.ProfitMarginPercentage = Math.Round(profitMarginPercentage, 2);
             }
 
             // Update properties
             item.Name = itemDto.Name;
             item.Description = itemDto.Description;
             item.CostPrice = itemDto.CostPrice;
-            item.ProfitMarginPercentage = itemDto.ProfitMarginPercentage;
+            item.Price = itemDto.Price;
             item.Quantity = itemDto.Quantity;
             item.LowStockThreshold = itemDto.LowStockThreshold;
             item.StorageLocation = itemDto.StorageLocation;
