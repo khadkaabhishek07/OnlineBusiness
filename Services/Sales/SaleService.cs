@@ -218,6 +218,7 @@ namespace InventoryManagement.Services.Sales
                 CustomerName = $"{s.Customer.FirstName} {s.Customer.LastName}",
                 SellerId = s.SellerId,
                 SellerName = $"{s.Seller.FirstName} {s.Seller.LastName}",
+                PaymentMethod = s.PaymentMethod,
                 Items = s.SaleItems.Select(si => new SaleItemResponseDto
                 {
                     ItemId = si.ItemId,
@@ -269,6 +270,7 @@ namespace InventoryManagement.Services.Sales
                 CustomerName = $"{sale.Customer.FirstName} {sale.Customer.LastName}",
                 SellerId = sale.SellerId,
                 SellerName = $"{sale.Seller.FirstName} {sale.Seller.LastName}",
+                PaymentMethod = sale.PaymentMethod,
                 Items = sale.SaleItems.Select(si => new SaleItemResponseDto
                 {
                     ItemId = si.ItemId,
@@ -403,7 +405,7 @@ namespace InventoryManagement.Services.Sales
                             column.Item().Text($"Invoice #: {sale.Id}");
                             column.Item().Text($"Customer: {sale.CustomerName}");
                             column.Item().Text($"Seller: {sale.SellerName}");
-                            column.Item().Text($"Payment Method: {sale.PaymentMethod}");
+                            column.Item().Text($"Payment Method: {sale.PaymentMethod.ToString()}");
 
                             column.Item().PaddingTop(15).Table(table =>
                             {
