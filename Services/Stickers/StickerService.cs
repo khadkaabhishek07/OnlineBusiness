@@ -133,14 +133,20 @@ namespace InventoryManagement.Services.Stickers
                             // First row: Item Name and Location
                             column.Item().Row(row =>
                             {
-                                row.RelativeItem().AlignLeft()
-                                    .Text(sticker.ItemName)
-                                    .Bold()
-                                    .FontSize(6);
-                                row.RelativeItem().AlignRight()
-                                    .Text($"Loc: {sticker.StorageLocation}")
-                                    .FontSize(6);
+                                row.RelativeItem().AlignLeft().Text(text =>
+                                {
+                                    text.Span(sticker.ItemName.Length > 16 ? sticker.ItemName.Substring(0, 16) + "…" : sticker.ItemName)
+                                        .Bold()
+                                        .FontSize(6);
+                                });
+
+                                row.RelativeItem().AlignRight().Text(text =>
+                                {
+                                    text.Span($"Loc: {sticker.StorageLocation}")
+                                        .FontSize(6);
+                                });
                             });
+
 
                             // Barcode ID
                             column.Item().AlignCenter().Text(sticker.Barcode)

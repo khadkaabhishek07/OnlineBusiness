@@ -360,6 +360,7 @@ namespace InventoryManagement.Services.Items
                 .Include(i => i.Category)
                 .Include(i => i.Attributes)
                 .Include(i => i.Images)
+                .OrderByDescending(i => i.CreatedAt)
                 .ToListAsync();
 
             return _mapper.Map<IEnumerable<ItemDto>>(items);
