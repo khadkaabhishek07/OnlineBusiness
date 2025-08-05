@@ -225,7 +225,8 @@ namespace InventoryManagement.Services.Customers
             {
                 customer.Email = null;
                 customer.NormalizedEmail = null;
-                customer.UserName = $"disabled_{customer.Id}"; // Set a unique username
+                customer.UserName = null;
+                customer.NormalizedUserName = null;
             }
     
             var result = await _userManager.UpdateAsync(customer);
