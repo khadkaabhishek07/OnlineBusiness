@@ -29,43 +29,50 @@ namespace InventoryManagement.Services.Customers
                 throw new InvalidOperationException("Store not found or you're not the owner");
             }
 
-            // Check if user with this email already exists
-            var existingUser = await _userManager.FindByEmailAsync(customerDto.Email);
-            if (existingUser != null)
+            // Only check for existing user if email is provided
+            if (!string.IsNullOrEmpty(customerDto.Email))
             {
-                // Check if this user is already a customer of this store
-                var existingCustomer = await _context.StoreCustomers
-                    .FirstOrDefaultAsync(sc => sc.StoreId == storeId && sc.CustomerId == existingUser.Id);
-
-                if (existingCustomer != null)
+                var existingUser = await _userManager.FindByEmailAsync(customerDto.Email);
+                if (existingUser != null)
                 {
-                    throw new InvalidOperationException("This customer is already associated with your store");
+                    // Check if this user is already a customer of this store
+                    var existingCustomer = await _context.StoreCustomers
+                        .FirstOrDefaultAsync(sc => sc.StoreId == storeId && sc.CustomerId == existingUser.Id);
+
+                    if (existingCustomer != null)
+                    {
+                        throw new InvalidOperationException("This customer is already associated with your store");
+                    }
+
+                    // Add existing user as customer to this store
+                    var storeCustomer = new StoreCustomer
+                    {
+                        StoreId = storeId,
+                        CustomerId = existingUser.Id
+                    };
+
+                    _context.StoreCustomers.Add(storeCustomer);
+                    await _context.SaveChangesAsync();
+
+                    return existingUser;
                 }
-
-                // Add existing user as customer to this store
-                var storeCustomer = new StoreCustomer
-                {
-                    StoreId = storeId,
-                    CustomerId = existingUser.Id
-                };
-
-                _context.StoreCustomers.Add(storeCustomer);
-                await _context.SaveChangesAsync();
-
-                return existingUser;
             }
+
+            // Generate a username if email is not provided
+            var username = !string.IsNullOrEmpty(customerDto.Email) 
+                ? customerDto.Email 
+                : $"{customerDto.FirstName.ToLower()}.{customerDto.LastName.ToLower()}.{DateTime.Now.Ticks}";
 
             // Create new user
             var user = new User
             {
-                UserName = customerDto.Email,
+                UserName = username,
                 Email = customerDto.Email,
                 FirstName = customerDto.FirstName,
                 LastName = customerDto.LastName,
                 PhoneNumber = customerDto.PhoneNumber,
                 Address = customerDto.Address,
                 DateOfBirth = customerDto.DateOfBirth
-                // You might want to add address to User model or create a separate Address table
             };
 
             var result = await _userManager.CreateAsync(user);
@@ -74,7 +81,7 @@ namespace InventoryManagement.Services.Customers
                 throw new InvalidOperationException(string.Join(", ", result.Errors.Select(e => e.Description)));
             }
 
-            // Add to customer role (you might want to create a "Customer" role)
+            // Add to customer role
             await _userManager.AddToRoleAsync(user, "Customer");
 
             // Add to store customers
@@ -204,7 +211,7 @@ namespace InventoryManagement.Services.Customers
             var storeCustomer = await _context.StoreCustomers
                 .Include(sc => sc.Customer)
                 .FirstOrDefaultAsync(sc => sc.StoreId == storeId && sc.CustomerId == customerId);
-            
+    
             if (storeCustomer == null)
             {
                 throw new KeyNotFoundException("Customer not found in this store");
@@ -212,7 +219,15 @@ namespace InventoryManagement.Services.Customers
 
             var customer = storeCustomer.Customer;
             customer.IsActive = false;
-            
+    
+            // Remove email if it exists
+            if (!string.IsNullOrEmpty(customer.Email))
+            {
+                customer.Email = null;
+                customer.NormalizedEmail = null;
+                customer.UserName = $"disabled_{customer.Id}"; // Set a unique username
+            }
+    
             var result = await _userManager.UpdateAsync(customer);
             return result.Succeeded;
         }
