@@ -220,13 +220,12 @@ namespace InventoryManagement.Services.Customers
             var customer = storeCustomer.Customer;
             customer.IsActive = false;
     
-            // Remove email if it exists
             if (!string.IsNullOrEmpty(customer.Email))
             {
                 customer.Email = null;
                 customer.NormalizedEmail = null;
-                customer.UserName = null;
-                customer.NormalizedUserName = null;
+                customer.UserName = customer.Id;
+                customer.NormalizedUserName = customer.Id.ToUpper();
             }
     
             var result = await _userManager.UpdateAsync(customer);
