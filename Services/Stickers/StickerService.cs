@@ -123,39 +123,35 @@ namespace InventoryManagement.Services.Stickers
                 foreach (var sticker in stickers)
                 {
                     grid.Item().Height(20.8f, Unit.Millimetre)
-                        .Border(0) // Remove for production
+                        .Border(0) // Remove after testing
                         .PaddingTop(6)
                         .PaddingHorizontal(12f)
                         .Column(column =>
                         {
                             column.Spacing(0.5f);
 
-                            // Move product name above the barcode
-                            column.Item().Text(text =>
-                            {
-                                text.AlignCenter();
-                                text.Span(sticker.ItemName)
-                                    .Bold()
-                                    .FontSize(6)
-                                    .LineHeight(1f);
-                            });
-
+                            // First row: Item Name and Location
                             column.Item().Row(row =>
                             {
-                                row.RelativeItem().Height(16)
-                                    .AlignCenter()
-                                    .AlignMiddle()
-                                    .Element(e => BarcodeImage(e, sticker.Barcode));
+                                row.RelativeItem().AlignLeft()
+                                    .Text(sticker.ItemName)
+                                    .Bold()
+                                    .FontSize(6);
                                 row.RelativeItem().AlignRight()
-                                    .AlignMiddle()
                                     .Text($"Loc: {sticker.StorageLocation}")
-                                    .FontSize(10);
+                                    .FontSize(6);
                             });
 
+                            // Barcode ID
                             column.Item().AlignCenter().Text(sticker.Barcode)
                                 .FontSize(6)
                                 .FontFamily(Fonts.Courier);
 
+                            // Barcode Image
+                            column.Item().AlignCenter().Height(16)
+                                .Element(e => BarcodeImage(e, sticker.Barcode));
+
+                            // Last row: Size and Price
                             column.Item().Row(row =>
                             {
                                 row.RelativeItem().AlignLeft()
@@ -166,9 +162,9 @@ namespace InventoryManagement.Services.Stickers
                                     .FontSize(6);
                             });
 
-                            column.Item().Text(text =>
+                            // Store Name (optional, still included)
+                            column.Item().AlignCenter().Text(text =>
                             {
-                                text.AlignCenter();
                                 text.Span(sticker.StoreName)
                                     .FontSize(8);
                             });
