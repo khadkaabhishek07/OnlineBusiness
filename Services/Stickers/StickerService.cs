@@ -135,7 +135,7 @@ namespace InventoryManagement.Services.Stickers
                             {
                                 row.RelativeItem().AlignLeft().Text(text =>
                                 {
-                                    text.Span(sticker.ItemName.Length > 16 ? sticker.ItemName.Substring(0, 16) + "…" : sticker.ItemName)
+                                    text.Span(sticker.ItemName.Length > 15 ? sticker.ItemName.Substring(0, 15) : sticker.ItemName)
                                         .Bold()
                                         .FontSize(6);
                                 });
