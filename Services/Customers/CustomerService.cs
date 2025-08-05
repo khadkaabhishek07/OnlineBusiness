@@ -200,22 +200,13 @@ namespace InventoryManagement.Services.Customers
 
         public async Task<bool> DisableCustomerAsync(string customerId, Guid storeId, string storeOwnerId)
         {
-            // Verify the store exists and the user is the owner
             var store = await _context.Stores.FirstOrDefaultAsync(s => s.Id == storeId && s.OwnerId == storeOwnerId);
-            if (store == null)
-            {
-                throw new InvalidOperationException("Store not found or you're not the owner");
-            }
+            if (store == null) throw new InvalidOperationException("Store not found or you're not the owner");
 
-            // Verify the customer exists and belongs to this store
             var storeCustomer = await _context.StoreCustomers
-                .Include(sc => sc.Customer)
-                .FirstOrDefaultAsync(sc => sc.StoreId == storeId && sc.CustomerId == customerId);
-    
-            if (storeCustomer == null)
-            {
-                throw new KeyNotFoundException("Customer not found in this store");
-            }
+                                    .Include(sc => sc.Customer)
+                                    .FirstOrDefaultAsync(sc => sc.StoreId == storeId && sc.CustomerId == customerId)
+                                ?? throw new KeyNotFoundException("Customer not found in this store");
 
             var customer = storeCustomer.Customer;
             customer.IsActive = false;
@@ -224,12 +215,21 @@ namespace InventoryManagement.Services.Customers
             {
                 customer.Email = null;
                 customer.NormalizedEmail = null;
-                customer.UserName = customer.Id;
-                customer.NormalizedUserName = customer.Id.ToUpper();
+                customer.UserName = $"user_{customer.Id.Replace("-", "")}";
+                customer.NormalizedUserName = customer.UserName.ToUpperInvariant();
             }
-    
-            var result = await _userManager.UpdateAsync(customer);
-            return result.Succeeded;
+
+            // Direct update without transaction
+            _context.Users.Update(customer);
+            try
+            {
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new InvalidOperationException("Failed to update customer", ex);
+            }
         }
     }
 }
