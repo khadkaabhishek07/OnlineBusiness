@@ -10,8 +10,8 @@ namespace InventoryManagement.DTOs.Customers
         [Required]
         public string LastName { get; set; }
 
-        [EmailAddress]
-        public string? Email { get; set; }
+        [EmailAddress(ErrorMessage = "If provided, email must be valid")]
+        public string? Email { get; set; } = null;
 
         [Required]
         [Phone]
