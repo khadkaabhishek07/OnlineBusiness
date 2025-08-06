@@ -110,7 +110,6 @@ namespace InventoryManagement.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Notes")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<int>("PaymentMethod")

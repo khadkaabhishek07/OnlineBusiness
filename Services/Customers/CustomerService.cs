@@ -22,7 +22,7 @@ namespace InventoryManagement.Services.Customers
 
         public async Task<User> CreateCustomerForStoreAsync(CreateCustomerDTO customerDto, Guid storeId, string storeOwnerId)
         {
-            // Verify the store exists and the user is the owner
+            // Store verification 
             var store = await _context.Stores.FirstOrDefaultAsync(s => s.Id == storeId && s.OwnerId == storeOwnerId);
             if (store == null)
             {
@@ -30,12 +30,13 @@ namespace InventoryManagement.Services.Customers
             }
 
             // Only check for existing user if email is provided
+            User? existingUser = null;
             if (!string.IsNullOrEmpty(customerDto.Email))
             {
-                var existingUser = await _userManager.FindByEmailAsync(customerDto.Email);
+                existingUser = await _userManager.FindByEmailAsync(customerDto.Email);
                 if (existingUser != null)
                 {
-                    // Check if this user is already a customer of this store
+                    // Existing customer check logic
                     var existingCustomer = await _context.StoreCustomers
                         .FirstOrDefaultAsync(sc => sc.StoreId == storeId && sc.CustomerId == existingUser.Id);
 
@@ -44,24 +45,18 @@ namespace InventoryManagement.Services.Customers
                         throw new InvalidOperationException("This customer is already associated with your store");
                     }
 
-                    // Add existing user as customer to this store
-                    var storeCustomer = new StoreCustomer
-                    {
-                        StoreId = storeId,
-                        CustomerId = existingUser.Id
-                    };
-
+                    // Add existing user as customer
+                    var storeCustomer = new StoreCustomer { StoreId = storeId, CustomerId = existingUser.Id };
                     _context.StoreCustomers.Add(storeCustomer);
                     await _context.SaveChangesAsync();
-
                     return existingUser;
                 }
             }
 
-            // Generate a username if email is not provided
+            // Generate username based on email or fallback to phone number
             var username = !string.IsNullOrEmpty(customerDto.Email) 
                 ? customerDto.Email 
-                : $"{customerDto.FirstName.ToLower()}.{customerDto.LastName.ToLower()}.{DateTime.Now.Ticks}";
+                : GenerateUsernameFromPhone(customerDto.PhoneNumber);
 
             // Create new user
             var user = new User
@@ -85,16 +80,17 @@ namespace InventoryManagement.Services.Customers
             await _userManager.AddToRoleAsync(user, "Customer");
 
             // Add to store customers
-            var newStoreCustomer = new StoreCustomer
-            {
-                StoreId = storeId,
-                CustomerId = user.Id
-            };
-
-            _context.StoreCustomers.Add(newStoreCustomer);
+            _context.StoreCustomers.Add(new StoreCustomer { StoreId = storeId, CustomerId = user.Id });
             await _context.SaveChangesAsync();
 
             return user;
+        }
+
+        private string GenerateUsernameFromPhone(string phoneNumber)
+        {
+            // Clean phone number and make it username-friendly
+            var cleanPhone = new string(phoneNumber.Where(char.IsDigit).ToArray());
+            return $"user_{cleanPhone}";
         }
 
         public async Task<List<User>> GetCustomersForStoreAsync(Guid storeId, string storeOwnerId)
