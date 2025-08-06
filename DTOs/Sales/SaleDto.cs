@@ -12,7 +12,7 @@ namespace InventoryManagement.DTOs.Sales
     {
         public Guid StoreId { get; set; }
         public string CustomerId { get; set; }
-        public string Notes { get; set; }
+        public string? Notes { get; set; }
         public List<SaleItemDto> Items { get; set; }
         public DiscountType DiscountType { get; set; } 
         public decimal DiscountValue { get; set; } 
@@ -89,7 +89,7 @@ namespace InventoryManagement.DTOs.Sales
     public class SaleUpdateDto
     {
         public List<SaleItemUpdateDto> Items { get; set; }
-        public string Notes { get; set; }
+        public string? Notes { get; set; }
         public PaymentMethod PaymentMethod { get; set; }
     }
 }
