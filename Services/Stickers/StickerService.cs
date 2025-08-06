@@ -130,17 +130,20 @@ namespace InventoryManagement.Services.Stickers
                         {
                             column.Spacing(0.5f);
 
-                            // First row: Item Name and Location
+                            // First row: Item Name (70%) and Location (30%)
                             column.Item().Row(row =>
                             {
-                                row.RelativeItem().AlignLeft().Text(text =>
+                                row.RelativeItem(7).AlignLeft().Text(text =>
                                 {
-                                    text.Span(sticker.ItemName.Length > 15 ? sticker.ItemName.Substring(0, 15) : sticker.ItemName)
+                                    var safeName = string.IsNullOrWhiteSpace(sticker.ItemName) ? "" : sticker.ItemName;
+                                    var trimmedName = safeName.Length > 18 ? safeName.Substring(0, 18) : safeName;
+
+                                    text.Span(trimmedName)
                                         .Bold()
                                         .FontSize(6);
                                 });
 
-                                row.RelativeItem().AlignRight().Text(text =>
+                                row.RelativeItem(3).AlignRight().Text(text =>
                                 {
                                     text.Span($"Loc: {sticker.StorageLocation}")
                                         .FontSize(6);
