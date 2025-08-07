@@ -382,6 +382,7 @@ namespace InventoryManagement.Services.Sales
         public async Task<byte[]> GenerateBillPdf(Guid saleId, ClaimsPrincipal userPrincipal)
         {
             var sale = await GetSaleById(saleId, userPrincipal);
+            string amountInWords = NumberToWordsConverter.ConvertToWords(sale.DiscountedTotalPrice);
 
             var document = Document.Create(container =>
             {
@@ -401,9 +402,9 @@ namespace InventoryManagement.Services.Sales
                             // Store Address and Contact
                             column.Item().AlignCenter().Text(text =>
                             {
-                                text.Span(sale.StoreName).SemiBold().FontSize(14);
-                                text.Span(sale.StoreAddress);
-                                text.Span($"Phone: {sale.StorePhone}");
+                                text.Line(sale.StoreName).SemiBold().FontSize(14);
+                                text.Line(sale.StoreAddress);
+                                text.Line($"Phone: {sale.StorePhone}");
                             });
                             
                             // Invoice Title
@@ -423,7 +424,7 @@ namespace InventoryManagement.Services.Sales
                             column.Spacing(10);
 
                             // Invoice Details
-                            column.Item().Text($"Date: {sale.SaleDate:dd/MM/yyyy HH:mm}");
+                            column.Item().Text($"Date: {sale.SaleDate.AddHours(5).AddMinutes(45):dd/MM/yyyy HH:mm}");
                             column.Item().Text($"Invoice #: {sale.Id.ToString().Substring(24)}"); // Last 12 chars of GUID
                             column.Item().Text($"Customer: {sale.CustomerName}");
                             column.Item().Text($"Seller: {sale.SellerName}");
@@ -497,6 +498,13 @@ namespace InventoryManagement.Services.Sales
 
                                 table.Cell().Text("Total:").SemiBold().FontSize(14);
                                 table.Cell().AlignRight().Text($"NPR {sale.DiscountedTotalPrice:N2}").SemiBold().FontSize(14);
+                            });
+                            
+                            // Add amount in words
+                            column.Item().PaddingTop(5).Text(text =>
+                            {
+                                text.Span("In words: ").SemiBold();
+                                text.Span(amountInWords);
                             });
 
                             // Notes
@@ -840,6 +848,51 @@ namespace InventoryManagement.Services.Sales
             {
                 await transaction.RollbackAsync();
                 throw;
+            }
+        }
+        
+        public static class NumberToWordsConverter
+        {
+            private static readonly string[] Units = { "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", 
+                "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen" };
+            private static readonly string[] Tens = { "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety" };
+
+            public static string ConvertToWords(decimal number)
+            {
+                if (number == 0)
+                    return "Zero only";
+
+                long dollars = (long)Math.Floor(number);
+                int cents = (int)((number - dollars) * 100);
+
+                string result = ConvertToWords(dollars) + " Rupees";
+
+                if (cents > 0)
+                {
+                    result += " and " + ConvertToWords(cents) + " Paisa";
+                }
+
+                return result + " only";
+            }
+
+            private static string ConvertToWords(long number)
+            {
+                if (number < 20)
+                    return Units[number];
+        
+                if (number < 100)
+                    return Tens[number / 10] + ((number % 10 > 0) ? " " + ConvertToWords(number % 10) : "");
+        
+                if (number < 1000)
+                    return Units[number / 100] + " Hundred" + ((number % 100 > 0) ? " and " + ConvertToWords(number % 100) : "");
+        
+                if (number < 100000)
+                    return ConvertToWords(number / 1000) + " Thousand" + ((number % 1000 > 0) ? " " + ConvertToWords(number % 1000) : "");
+        
+                if (number < 10000000)
+                    return ConvertToWords(number / 100000) + " Lakh" + ((number % 100000 > 0) ? " " + ConvertToWords(number % 100000) : "");
+        
+                return ConvertToWords(number / 10000000) + " Crore" + ((number % 10000000 > 0) ? " " + ConvertToWords(number % 10000000) : "");
             }
         }
     }
