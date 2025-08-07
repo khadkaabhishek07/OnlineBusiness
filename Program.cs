@@ -124,6 +124,7 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.DictionaryKeyPolicy = jsonOptions.DictionaryKeyPolicy;
         options.JsonSerializerOptions.WriteIndented = jsonOptions.WriteIndented;
         options.JsonSerializerOptions.ReferenceHandler = jsonOptions.ReferenceHandler;
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle

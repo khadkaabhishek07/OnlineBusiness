@@ -46,6 +46,9 @@ namespace InventoryManagement.DTOs.Sales
         public string Notes { get; set; }
         public Guid StoreId { get; set; }
         public string StoreName { get; set; }
+        public string StorePAN { get; set; }
+        public string StoreAddress { get; set; }
+        public string StorePhone { get; set; }
         public string CustomerId { get; set; }
         public string CustomerName { get; set; }
         public string SellerId { get; set; }

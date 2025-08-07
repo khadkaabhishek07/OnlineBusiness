@@ -266,6 +266,9 @@ namespace InventoryManagement.Services.Sales
                 Notes = sale.Notes,
                 StoreId = sale.StoreId,
                 StoreName = sale.Store.Name,
+                StoreAddress = sale.Store.Address,
+                StorePAN = sale.Store.PAN,
+                StorePhone = sale.Store.Phone,
                 CustomerId = sale.CustomerId,
                 CustomerName = $"{sale.Customer.FirstName} {sale.Customer.LastName}",
                 SellerId = sale.SellerId,
@@ -376,7 +379,7 @@ namespace InventoryManagement.Services.Sales
             };
         }
         
-       public async Task<byte[]> GenerateBillPdf(Guid saleId, ClaimsPrincipal userPrincipal)
+        public async Task<byte[]> GenerateBillPdf(Guid saleId, ClaimsPrincipal userPrincipal)
         {
             var sale = await GetSaleById(saleId, userPrincipal);
 
@@ -389,10 +392,29 @@ namespace InventoryManagement.Services.Sales
                     page.PageColor(Colors.White);
                     page.DefaultTextStyle(x => x.FontSize(12));
 
+                    // Store Information Header
                     page.Header()
-                        .AlignCenter()
-                        .Text("SALE INVOICE")
-                        .SemiBold().FontSize(20).FontColor(Colors.Blue.Medium);
+                        .Column(column =>
+                        {
+                            column.Spacing(5);
+                            
+                            // Store Address and Contact
+                            column.Item().AlignCenter().Text(text =>
+                            {
+                                text.Span(sale.StoreName).SemiBold().FontSize(14);
+                                text.Span(sale.StoreAddress);
+                                text.Span($"Phone: {sale.StorePhone}");
+                            });
+                            
+                            // Invoice Title
+                            column.Item().PaddingTop(10).AlignCenter()
+                                .Text("SALE INVOICE")
+                                .SemiBold().FontSize(20).FontColor(Colors.Blue.Medium);
+                            
+                            // PAN Number
+                            column.Item().AlignLeft()
+                                .Text($"PAN No: {sale.StorePAN}");
+                        });
 
                     page.Content()
                         .PaddingVertical(1, Unit.Centimetre)
@@ -400,22 +422,23 @@ namespace InventoryManagement.Services.Sales
                         {
                             column.Spacing(10);
 
-                            column.Item().Text($"Store: {sale.StoreName}");
+                            // Invoice Details
                             column.Item().Text($"Date: {sale.SaleDate:dd/MM/yyyy HH:mm}");
-                            column.Item().Text($"Invoice #: {sale.Id}");
+                            column.Item().Text($"Invoice #: {sale.Id.ToString().Substring(24)}"); // Last 12 chars of GUID
                             column.Item().Text($"Customer: {sale.CustomerName}");
                             column.Item().Text($"Seller: {sale.SellerName}");
                             column.Item().Text($"Payment Method: {sale.PaymentMethod.ToString()}");
 
+                            // Items Table
                             column.Item().PaddingTop(15).Table(table =>
                             {
                                 table.ColumnsDefinition(columns =>
                                 {
-                                    columns.RelativeColumn(3);
-                                    columns.RelativeColumn(1);
-                                    columns.RelativeColumn(1.5f);
-                                    columns.RelativeColumn(1.5f);
-                                    columns.RelativeColumn(1);
+                                    columns.RelativeColumn(3);  // Item
+                                    columns.RelativeColumn(1);  // Qty
+                                    columns.RelativeColumn(1.5f); // Unit Price
+                                    columns.RelativeColumn(1.5f); // Total
+                                    // Removed Location column
                                 });
 
                                 table.Header(header =>
@@ -424,7 +447,6 @@ namespace InventoryManagement.Services.Sales
                                     header.Cell().Element(CellStyle).AlignRight().Text("Qty");
                                     header.Cell().Element(CellStyle).AlignRight().Text("Unit Price");
                                     header.Cell().Element(CellStyle).AlignRight().Text("Total");
-                                    header.Cell().Element(CellStyle).AlignCenter().Text("Location");
 
                                     static IContainer CellStyle(IContainer container)
                                     {
@@ -440,7 +462,6 @@ namespace InventoryManagement.Services.Sales
                                     table.Cell().Element(CellStyle).AlignRight().Text(item.Quantity.ToString());
                                     table.Cell().Element(CellStyle).AlignRight().Text($"NPR {item.UnitPrice:N2}");
                                     table.Cell().Element(CellStyle).AlignRight().Text($"NPR {item.TotalPrice:N2}");
-                                    table.Cell().Element(CellStyle).AlignCenter().Text(item.StorageLocation.ToString());
 
                                     static IContainer CellStyle(IContainer container)
                                     {
@@ -452,6 +473,7 @@ namespace InventoryManagement.Services.Sales
                                 }
                             });
 
+                            // Totals
                             column.Item().AlignRight().PaddingTop(10).Width(200).Table(table =>
                             {
                                 table.ColumnsDefinition(columns =>
@@ -477,6 +499,7 @@ namespace InventoryManagement.Services.Sales
                                 table.Cell().AlignRight().Text($"NPR {sale.DiscountedTotalPrice:N2}").SemiBold().FontSize(14);
                             });
 
+                            // Notes
                             if (!string.IsNullOrEmpty(sale.Notes))
                             {
                                 column.Item().PaddingTop(10).Text("Notes:").SemiBold();
@@ -492,7 +515,6 @@ namespace InventoryManagement.Services.Sales
 
             return document.GeneratePdf();
         }
-
 
         public async Task<byte[]> GenerateSalesReportPdf(DateTime fromDate, DateTime toDate, Guid storeId, ClaimsPrincipal userPrincipal)
         {

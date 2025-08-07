@@ -1,5 +1,6 @@
 ﻿using InventoryManagement.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 public class Item
 {
@@ -16,7 +17,7 @@ public class Item
     public DateTime? UpdatedAt { get; set; }
     public bool IsDeleted { get; set; } = false; 
     public string Supplier { get; set; }
-
+    public Gender? Gender { get; set; }
 
 
     // Foreign keys
@@ -73,4 +74,12 @@ public class ItemImage
     public string DeleteUrl { get; set; }
     public bool IsPrimary { get; set; }
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum Gender
+{
+    Unisex = 0,
+    Boys = 1,
+    Girls = 2
 }

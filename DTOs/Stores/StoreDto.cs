@@ -7,6 +7,8 @@ namespace InventoryManagement.DTOs.Stores
         public Guid Id { get; set; }
         public string Name { get; set; }
         public string Description { get; set; }
+        public string? PAN { get; set; }
+        public string? Phone { get; set; }
         public string Address { get; set; }
         public DateTime CreatedAt { get; set; }
         public string OwnerId { get; set; }
@@ -17,6 +19,8 @@ namespace InventoryManagement.DTOs.Stores
     {
         public string Name { get; set; }
         public string Description { get; set; }
+        public string? PAN { get; set; }
+        public string? Phone { get; set; }
         public string Address { get; set; }
     }
 

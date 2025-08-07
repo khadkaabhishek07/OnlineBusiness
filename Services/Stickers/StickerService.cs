@@ -54,8 +54,10 @@ namespace InventoryManagement.Services.Stickers
             foreach (var item in items)
             {
                 var size = item.Attributes
-                    .FirstOrDefault(a => a.AttributeName.Equals("size", StringComparison.OrdinalIgnoreCase))
+                    .FirstOrDefault(a => a.AttributeName.Equals("size", StringComparison.OrdinalIgnoreCase)
+                                         || a.AttributeName.Equals("sizes", StringComparison.OrdinalIgnoreCase))
                     ?.AttributeValue ?? "";
+
                 
                 for (int i = 0; i < item.Quantity; i++)
                 {

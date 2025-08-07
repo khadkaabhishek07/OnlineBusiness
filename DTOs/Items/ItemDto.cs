@@ -19,6 +19,7 @@ namespace InventoryManagement.DTOs.Items
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public string Supplier { get; set; }
+        public Gender? Gender { get; set; }
         public Guid CategoryId { get; set; }
         public Guid StoreId { get; set; }
         public string CategoryName { get; set; }
@@ -56,6 +57,7 @@ namespace InventoryManagement.DTOs.Items
         public int StorageLocation { get; set; }
         public DateTime CreatedAt { get; set; }
         public string Supplier { get; set; }
+        public Gender? Gender { get; set; }
 
         [Required]
         public Guid CategoryId { get; set; }
@@ -97,6 +99,7 @@ namespace InventoryManagement.DTOs.Items
         [Range(1, int.MaxValue)]
         public int StorageLocation { get; set; }
         public string Supplier { get; set; }
+        public Gender? Gender { get; set; }
 
         [Required]
         public Guid CategoryId { get; set; }
@@ -140,6 +143,7 @@ namespace InventoryManagement.DTOs.Items
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public string Supplier { get; set; }
+        public Gender? Gender { get; set; }
 
         [Required]
         public Guid CategoryId { get; set; }

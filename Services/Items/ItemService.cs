@@ -68,6 +68,7 @@ namespace InventoryManagement.Services.Items
                 StorageLocation = itemDto.StorageLocation,
                 CreatedAt = itemDto.CreatedAt,
                 Supplier = itemDto.Supplier,
+                Gender = itemDto.Gender,
                 CategoryId = itemDto.CategoryId,
                 StoreId = itemDto.StoreId,
                 ProductType = itemDto.ProductType,
@@ -150,8 +151,9 @@ namespace InventoryManagement.Services.Items
                         Quantity = variant.Quantity,
                         LowStockThreshold = bulkItemDto.BaseInfo.LowStockThreshold,
                         StorageLocation = variant.StorageLocation,
-                        CreatedAt = bulkItemDto.BaseInfo.CreatedAt,
+                        CreatedAt = DateTime.UtcNow.AddTicks(createdItems.Count),
                         Supplier = bulkItemDto.BaseInfo.Supplier,
+                        Gender = bulkItemDto.BaseInfo.Gender,
                         CategoryId = bulkItemDto.BaseInfo.CategoryId,
                         StoreId = bulkItemDto.BaseInfo.StoreId,
                         ProductType = bulkItemDto.BaseInfo.ProductType,
@@ -257,6 +259,7 @@ namespace InventoryManagement.Services.Items
             item.LowStockThreshold = itemDto.LowStockThreshold;
             item.StorageLocation = itemDto.StorageLocation;
             item.Supplier = itemDto.Supplier;
+            item.Gender = itemDto.Gender;
             item.CategoryId = itemDto.CategoryId;
             item.ProductType = itemDto.ProductType;
             item.UpdatedAt = DateTime.UtcNow;

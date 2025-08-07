@@ -39,6 +39,7 @@
         OnlineWallet = 1,
         MobileBanking = 2,
         Credit = 3,
-        PartialPayment = 4
+        PartialPayment = 4,
+        Fonepay = 5
     }
 }
