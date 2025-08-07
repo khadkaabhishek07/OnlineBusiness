@@ -28,6 +28,8 @@
         public int TotalSales { get; set; }
         public decimal TotalRevenue { get; set; }
         public decimal AverageSaleAmount { get; set; }
+        public decimal TotalCostPrice { get; set; } 
+        public decimal TotalProfit { get; set; } 
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public List<TopSellingItemDto> TopSellingItems { get; set; }

@@ -40,11 +40,13 @@ namespace InventoryManagement.Controllers
         }
 
         [HttpGet("store/{storeId}")]
-        public async Task<ActionResult<IEnumerable<SaleResponseDto>>> GetSalesByStore(Guid storeId)
+        public async Task<ActionResult<IEnumerable<SaleResponseDto>>> GetSalesByStore(
+            Guid storeId,
+            [FromQuery] DateTime? date = null)
         {
             try
             {
-                var sales = await _saleService.GetSalesByStore(storeId, User);
+                var sales = await _saleService.GetSalesByStore(storeId, User, date);
                 return Ok(sales);
             }
             catch (UnauthorizedAccessException ex)

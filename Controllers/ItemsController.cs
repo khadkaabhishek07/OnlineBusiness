@@ -66,9 +66,12 @@ namespace InventoryManagement.Controllers
 
 
         [HttpGet("store/{storeId}")]
-        public async Task<ActionResult<IEnumerable<ItemDto>>> GetItemsByStore(Guid storeId)
+        public async Task<ActionResult<IEnumerable<ItemDto>>> GetItemsByStore(
+            Guid storeId,
+            [FromQuery] DateTime? fromDate = null,
+            [FromQuery] DateTime? toDate = null)
         {
-            var items = await _itemService.GetItemsByStore(storeId, User);
+            var items = await _itemService.GetItemsByStore(storeId, User, fromDate, toDate);
             return Ok(items);
         }
 

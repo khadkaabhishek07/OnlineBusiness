@@ -64,17 +64,30 @@ namespace InventoryManagement.Services.Dashboard
                 throw new ArgumentException("Start date must be before end date");
             }
 
+            // Get sales in the date range
             var sales = await _context.Sales
                 .Where(s => s.StoreId == storeId && s.SaleDate >= startDate && s.SaleDate <= endDate)
                 .Include(s => s.SaleItems)
                     .ThenInclude(si => si.Item)
                 .ToListAsync();
 
+            // Get items created in the date range and their total cost price
+            var itemsCreatedInPeriod = await _context.Items
+                .Where(i => i.StoreId == storeId && 
+                           i.CreatedAt >= startDate && 
+                           i.CreatedAt <= endDate)
+                .ToListAsync();
+
+            var totalCostPrice = itemsCreatedInPeriod.Sum(i => i.CostPrice * i.Quantity);
+
+            // Calculate stats
             var stats = new SalesStatsDto
             {
                 TotalSales = sales.Count,
                 TotalRevenue = sales.Sum(s => s.TotalAmount),
                 AverageSaleAmount = sales.Any() ? sales.Average(s => s.TotalAmount) : 0,
+                TotalCostPrice = totalCostPrice,
+                TotalProfit = sales.Sum(s => s.TotalAmount) - totalCostPrice, // Calculate profit
                 StartDate = startDate,
                 EndDate = endDate
             };

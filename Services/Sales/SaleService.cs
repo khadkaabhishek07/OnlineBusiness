@@ -186,13 +186,27 @@ namespace InventoryManagement.Services.Sales
             return await GetSaleById(sale.Id, userPrincipal);
         }
 
-        public async Task<IEnumerable<SaleResponseDto>> GetSalesByStore(Guid storeId, ClaimsPrincipal userPrincipal)
+        public async Task<IEnumerable<SaleResponseDto>> GetSalesByStore(
+        Guid storeId, 
+        ClaimsPrincipal userPrincipal,
+        DateTime? date = null)
         {
             // Verify the user owns the store
             await _storeService.GetStoreById(storeId, userPrincipal);
 
-            var sales = await _context.Sales
-                .Where(s => s.StoreId == storeId)
+            var query = _context.Sales
+                .Where(s => s.StoreId == storeId);
+
+            // Apply date filtering if date is provided
+            if (date.HasValue)
+            {
+                // Filter sales for the specific date (whole day)
+                var startDate = date.Value.Date;
+                var endDate = startDate.AddDays(1);
+                query = query.Where(s => s.SaleDate >= startDate && s.SaleDate < endDate);
+            }
+
+            var sales = await query
                 .Include(s => s.Store)
                 .Include(s => s.Customer)
                 .Include(s => s.Seller)
@@ -228,9 +242,9 @@ namespace InventoryManagement.Services.Sales
                     Quantity = si.Quantity,
                     UnitPrice = si.UnitPrice,
                     TotalPrice = si.TotalPrice,
-                    CostPrice = si.Item.CostPrice, // Add this
-                    ProfitMarginPercentage = si.Item.ProfitMarginPercentage, // Add this
-                    StorageLocation = si.Item.StorageLocation // Add this
+                    CostPrice = si.Item.CostPrice,
+                    ProfitMarginPercentage = si.Item.ProfitMarginPercentage,
+                    StorageLocation = si.Item.StorageLocation
                 }).ToList()
             });
         }

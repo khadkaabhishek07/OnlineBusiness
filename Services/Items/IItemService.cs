@@ -7,7 +7,7 @@ namespace InventoryManagement.Services.Items
     {
         Task<ItemDto> CreateItem(ItemCreateDto itemDto, ClaimsPrincipal user);
         Task<IEnumerable<ItemDto>> CreateItemsInBulk(BulkItemCreateDto bulkItemDto, ClaimsPrincipal user);
-        Task<IEnumerable<ItemDto>> GetItemsByStore(Guid storeId, ClaimsPrincipal user);
+        Task<IEnumerable<ItemDto>> GetItemsByStore(Guid storeId, ClaimsPrincipal userPrincipal, DateTime? fromDate = null, DateTime? toDate = null);
         Task<IEnumerable<ItemDto>> GetItemsByCategory(Guid categoryId, ClaimsPrincipal user);
         Task<ItemDto> GetItemById(Guid id, ClaimsPrincipal user);
         Task<ItemDto> UpdateItem(Guid id, ItemUpdateDto itemDto, ClaimsPrincipal user);
