@@ -51,6 +51,8 @@ namespace InventoryManagement.DTOs.Sales
         public string StorePhone { get; set; }
         public string CustomerId { get; set; }
         public string CustomerName { get; set; }
+        public string CustomerAddress { get; set; }
+        public string CustomerPhone { get; set; }
         public string SellerId { get; set; }
         public string SellerName { get; set; }
         public PaymentMethod PaymentMethod { get; set; }

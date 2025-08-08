@@ -285,6 +285,8 @@ namespace InventoryManagement.Services.Sales
                 StorePhone = sale.Store.Phone,
                 CustomerId = sale.CustomerId,
                 CustomerName = $"{sale.Customer.FirstName} {sale.Customer.LastName}",
+                CustomerAddress = sale.Customer.Address,
+                CustomerPhone = sale.Customer.PhoneNumber,
                 SellerId = sale.SellerId,
                 SellerName = $"{sale.Seller.FirstName} {sale.Seller.LastName}",
                 PaymentMethod = sale.PaymentMethod,
@@ -414,7 +416,7 @@ namespace InventoryManagement.Services.Sales
                             column.Spacing(5);
                             
                             // Store Address and Contact
-                            column.Item().AlignCenter().Text(text =>
+                            column.Item().Text(text =>
                             {
                                 text.Line(sale.StoreName).SemiBold().FontSize(14);
                                 text.Line(sale.StoreAddress);
@@ -437,12 +439,29 @@ namespace InventoryManagement.Services.Sales
                         {
                             column.Spacing(10);
 
-                            // Invoice Details
-                            column.Item().Text($"Date: {sale.SaleDate.AddHours(5).AddMinutes(45):dd/MM/yyyy HH:mm}");
-                            column.Item().Text($"Invoice #: {sale.Id.ToString().Substring(24)}"); // Last 12 chars of GUID
-                            column.Item().Text($"Customer: {sale.CustomerName}");
-                            column.Item().Text($"Seller: {sale.SellerName}");
-                            column.Item().Text($"Payment Method: {sale.PaymentMethod.ToString()}");
+                            // Invoice Details 
+                            column.Item().Row(row =>
+                            {
+                                // Left-aligned info
+                                row.RelativeItem().Column(col =>
+                                {
+                                    col.Item().Text($"Customer: {sale.CustomerName}");
+                                    if (!string.IsNullOrEmpty(sale.CustomerAddress))
+                                    {
+                                        col.Item().Text($"Address: {sale.CustomerAddress}");
+                                    }
+                                    col.Item().Text($"Seller: {sale.SellerName}");
+                                });
+
+                                // Right-aligned info
+                                row.RelativeItem().AlignRight().Column(col =>
+                                {
+                                    col.Item().AlignRight().Text($"Invoice #: {sale.Id.ToString().Substring(24)}"); // Last 12 chars of GUID
+                                    col.Item().AlignRight().Text($"Date: {sale.SaleDate.AddHours(5).AddMinutes(45):dd/MM/yyyy HH:mm}");
+                                    col.Item().AlignRight().Text($"Payment Method: {sale.PaymentMethod}");
+                                });
+                            });
+
 
                             // Items Table
                             column.Item().PaddingTop(15).Table(table =>
