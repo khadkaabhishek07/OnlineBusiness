@@ -96,5 +96,7 @@ namespace InventoryManagement.DTOs.Sales
         public List<SaleItemUpdateDto> Items { get; set; }
         public string? Notes { get; set; }
         public PaymentMethod PaymentMethod { get; set; }
+        public DiscountType DiscountType { get; set; }  
+        public decimal DiscountValue { get; set; }
     }
 }

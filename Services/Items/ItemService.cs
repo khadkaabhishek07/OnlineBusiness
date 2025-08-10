@@ -373,8 +373,7 @@ namespace InventoryManagement.Services.Items
     
             if (toDate.HasValue)
             {
-                // Typically you'd want to include the entire toDate, so we add a day and use <
-                query = query.Where(i => i.CreatedAt < toDate.Value.AddDays(1));
+                query = query.Where(i => i.CreatedAt < toDate.Value);
             }
 
             var items = await query

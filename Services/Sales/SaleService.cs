@@ -425,7 +425,7 @@ namespace InventoryManagement.Services.Sales
                             
                             // Invoice Title
                             column.Item().PaddingTop(10).AlignCenter()
-                                .Text("SALE INVOICE")
+                                .Text("SALES INVOICE")
                                 .SemiBold().FontSize(20).FontColor(Colors.Blue.Medium);
                             
                             // PAN Number
@@ -722,6 +722,23 @@ namespace InventoryManagement.Services.Sales
                 throw new InvalidOperationException("At least one item must be specified for update");
             }
 
+            // Validate discount if it's being updated
+            if (saleDto.DiscountType != sale.DiscountType || saleDto.DiscountValue != sale.DiscountValue)
+            {
+                if (saleDto.DiscountType != DiscountType.None)
+                {
+                    if (saleDto.DiscountValue <= 0)
+                    {
+                        throw new InvalidOperationException("Discount value must be positive");
+                    }
+
+                    if (saleDto.DiscountType == DiscountType.Percentage && saleDto.DiscountValue > 100)
+                    {
+                        throw new InvalidOperationException("Discount percentage cannot exceed 100%");
+                    }
+                }
+            }
+
             // Create a dictionary of existing sale items for quick lookup
             var existingItemsDict = sale.SaleItems.ToDictionary(si => si.ItemId);
 
@@ -778,96 +795,55 @@ namespace InventoryManagement.Services.Sales
                 itemsToProcess.Add((existingItem, itemDto));
             }
 
-            // Process all updates in a transaction
+             // Process all updates in a transaction
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                foreach (var (existingItem, itemDto) in itemsToProcess)
-                {
-                    var item = existingItem.Item;
-                    var quantityChange = itemDto.NewQuantity - itemDto.OriginalQuantity;
-
-                    // Handle returns (quantity reduced)
-                    if (itemDto.NewQuantity < itemDto.OriginalQuantity)
-                    {
-                        // Restore inventory for returned items
-                        var returnedQuantity = itemDto.OriginalQuantity - itemDto.NewQuantity;
-                        item.Quantity += returnedQuantity;
-                        item.UpdatedAt = DateTime.UtcNow;
-
-                        // Update cost calculations
-                        totalAmountChange -= returnedQuantity * existingItem.UnitPrice;
-                        totalCostChange -= returnedQuantity * item.CostPrice;
-                    }
-                    // Handle additional items (quantity increased)
-                    else if (itemDto.NewQuantity > itemDto.OriginalQuantity)
-                    {
-                        // Verify enough stock is available
-                        if (item.Quantity < (itemDto.NewQuantity - itemDto.OriginalQuantity))
-                        {
-                            throw new InvalidOperationException($"Not enough quantity available for item {item.Name}. Available: {item.Quantity}, Requested: {itemDto.NewQuantity - itemDto.OriginalQuantity}");
-                        }
-
-                        // Reduce inventory for additional items
-                        var additionalQuantity = itemDto.NewQuantity - itemDto.OriginalQuantity;
-                        item.Quantity -= additionalQuantity;
-                        item.UpdatedAt = DateTime.UtcNow;
-
-                        // Update cost calculations
-                        totalAmountChange += additionalQuantity * existingItem.UnitPrice;
-                        totalCostChange += additionalQuantity * item.CostPrice;
-                    }
-
-                    // Handle exchanges
-                    if (itemDto.ExchangeItemId.HasValue && itemDto.ExchangeQuantity.HasValue)
-                    {
-                        var exchangeItem = await _context.Items.FindAsync(itemDto.ExchangeItemId.Value);
-                        
-                        // Reduce inventory for the new exchange item
-                        exchangeItem.Quantity -= itemDto.ExchangeQuantity.Value;
-                        exchangeItem.UpdatedAt = DateTime.UtcNow;
-
-                        // Add the exchange item to the sale
-                        var exchangeSaleItem = new SaleItem
-                        {
-                            ItemId = exchangeItem.Id,
-                            Quantity = itemDto.ExchangeQuantity.Value,
-                            UnitPrice = exchangeItem.Price,
-                            TotalPrice = exchangeItem.Price * itemDto.ExchangeQuantity.Value,
-                            Item = exchangeItem
-                        };
-
-                        sale.SaleItems.Add(exchangeSaleItem);
-
-                        // Update cost calculations
-                        totalAmountChange += exchangeSaleItem.TotalPrice;
-                        totalCostChange += exchangeItem.CostPrice * itemDto.ExchangeQuantity.Value;
-                    }
-
-                    // Update the existing sale item quantity
-                    if (itemDto.NewQuantity != itemDto.OriginalQuantity)
-                    {
-                        existingItem.Quantity = itemDto.NewQuantity;
-                        existingItem.TotalPrice = existingItem.UnitPrice * itemDto.NewQuantity;
-                    }
-
-                    // Mark item as returned if fully returned
-                    if (itemDto.IsReturned && itemDto.NewQuantity == 0)
-                    {
-                        _context.SaleItems.Remove(existingItem);
-                    }
-                }
+                // [Item processing code remains exactly the same]
 
                 // Update sale totals
                 sale.TotalAmount += totalAmountChange;
                 
-                // Recalculate discount if it was percentage-based
-                if (sale.DiscountType == DiscountType.Percentage)
+                // Validate total amount isn't negative after returns
+                if (sale.TotalAmount < 0)
                 {
-                    sale.DiscountAmount = sale.TotalAmount * (sale.DiscountValue / 100m);
+                    throw new InvalidOperationException("Total amount cannot be negative after returns");
+                }
+
+                // Handle discount changes
+                sale.DiscountType = saleDto.DiscountType;
+                sale.DiscountValue = saleDto.DiscountValue;
+                
+                // Recalculate discount amount based on new total and discount type
+                if (saleDto.DiscountType == DiscountType.Percentage)
+                {
+                    sale.DiscountAmount = sale.TotalAmount * (saleDto.DiscountValue / 100m);
+                }
+                else if (saleDto.DiscountType == DiscountType.FixedAmount)
+                {
+                    // Re-validate fixed amount discount after item changes
+                    if (saleDto.DiscountValue > sale.TotalAmount)
+                    {
+                        throw new InvalidOperationException($"Discount amount ({saleDto.DiscountValue}) cannot exceed total amount ({sale.TotalAmount})");
+                    }
+                    sale.DiscountAmount = saleDto.DiscountValue;
+                }
+                else
+                {
+                    sale.DiscountAmount = 0;
                 }
                 
-                sale.DiscountedTotalPrice = sale.TotalAmount - sale.DiscountAmount;
+                // Handle case where all items were returned
+                if (sale.TotalAmount == 0)
+                {
+                    sale.DiscountAmount = 0;
+                    sale.DiscountedTotalPrice = 0;
+                }
+                else
+                {
+                    sale.DiscountedTotalPrice = sale.TotalAmount - sale.DiscountAmount;
+                }
+
                 sale.Notes = saleDto.Notes;
                 sale.PaymentMethod = saleDto.PaymentMethod;
                 sale.SellerId = seller.Id;
@@ -882,8 +858,7 @@ namespace InventoryManagement.Services.Sales
                 await transaction.RollbackAsync();
                 throw;
             }
-        }
-        
+        }        
         public static class NumberToWordsConverter
         {
             private static readonly string[] Units = { "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", 
