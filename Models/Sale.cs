@@ -4,6 +4,7 @@
     {
         public Guid Id { get; set; }
         public DateTime SaleDate { get; set; } = DateTime.UtcNow;
+
         public decimal TotalAmount { get; set; }
         public decimal DiscountedTotalPrice { get; set; } 
         public decimal DiscountAmount { get; set; } 
