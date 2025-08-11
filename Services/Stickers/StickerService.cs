@@ -46,8 +46,10 @@ namespace InventoryManagement.Services.Stickers
             var items = await _context.Items
                 .Where(i => itemIds.Contains(i.Id))
                 .Include(i => i.Attributes)
-                .OrderBy(i => i.Id)
                 .ToListAsync();
+            
+            // Preserve the exact order sent from the frontend
+            items = items.OrderBy(i => itemIds.IndexOf(i.Id)).ToList();
 
             // Create one continuous list of all stickers from all items
             var allStickers = new List<StickerDto>();

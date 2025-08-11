@@ -445,20 +445,47 @@ namespace InventoryManagement.Services.Sales
                                 // Left-aligned info
                                 row.RelativeItem().Column(col =>
                                 {
-                                    col.Item().Text($"Customer: {sale.CustomerName}");
+                                    col.Item().Text(text =>
+                                    {
+                                        text.Span("Customer: ").NormalWeight();
+                                        text.Span(sale.CustomerName).Bold();
+                                    });
+
                                     if (!string.IsNullOrEmpty(sale.CustomerAddress))
                                     {
-                                        col.Item().Text($"Address: {sale.CustomerAddress}");
+                                        col.Item().Text(text =>
+                                        {
+                                            text.Span("Address: ").NormalWeight();
+                                            text.Span(sale.CustomerAddress).Bold();
+                                        });
                                     }
-                                    col.Item().Text($"Seller: {sale.SellerName}");
+
+                                    col.Item().Text(text =>
+                                    {
+                                        text.Span("Seller: ").NormalWeight();
+                                        text.Span(sale.SellerName).Bold();
+                                    });
                                 });
+
 
                                 // Right-aligned info
                                 row.RelativeItem().AlignRight().Column(col =>
                                 {
-                                    col.Item().AlignRight().Text($"Invoice #: {sale.Id.ToString().Substring(24)}"); // Last 12 chars of GUID
-                                    col.Item().AlignRight().Text($"Date: {sale.SaleDate.AddHours(5).AddMinutes(45):dd/MM/yyyy HH:mm}");
-                                    col.Item().AlignRight().Text($"Payment Method: {sale.PaymentMethod}");
+                                    col.Item().Text(text =>
+                                    {
+                                        text.Span("Invoice #: ").NormalWeight();
+                                        text.Span(sale.Id.ToString().Substring(24)).Bold();
+                                    });
+                                    col.Item().Text(text =>
+                                    {
+                                        text.Span("Date: ").NormalWeight();
+                                        text.Span(sale.SaleDate.AddHours(5).AddMinutes(45).ToString("dd/MM/yyyy HH:mm")).Bold();
+                                    });
+                                    col.Item().Text(text =>
+                                    {
+                                        text.Span("Payment Method: ").NormalWeight();
+                                        text.Span(sale.PaymentMethod.ToString()).Bold();
+                                    });
                                 });
                             });
 
@@ -724,10 +751,9 @@ namespace InventoryManagement.Services.Sales
                     throw new InvalidOperationException("Discount percentage cannot exceed 100%");
             }
 
-            // Map existing sale items for quick lookup
             var existingItemsDict = sale.SaleItems.ToDictionary(si => si.ItemId);
 
-            // Validate incoming items before any DB changes
+            // Validate incoming items before changes
             foreach (var itemDto in saleDto.Items)
             {
                 if (!existingItemsDict.TryGetValue(itemDto.ItemId, out var existingSaleItem))
@@ -758,15 +784,13 @@ namespace InventoryManagement.Services.Sales
                 }
             }
 
-            // Start transaction
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 decimal newTotalAmount = 0m;
-
-                // Stock adjustments: positive = increase stock, negative = decrease stock
                 var itemStockAdjustments = new Dictionary<Guid, int>();
                 var saleItemsMap = sale.SaleItems.ToDictionary(si => si.ItemId);
+                var itemsToRemove = new List<SaleItem>();
 
                 foreach (var updateDto in saleDto.Items)
                 {
@@ -781,14 +805,15 @@ namespace InventoryManagement.Services.Sales
                     if (qtyDelta < 0)
                     {
                         int returnedQty = -qtyDelta;
+
                         if (!itemStockAdjustments.ContainsKey(itemEntity.Id))
                             itemStockAdjustments[itemEntity.Id] = 0;
                         itemStockAdjustments[itemEntity.Id] += returnedQty;
 
                         if (newQty == 0)
                         {
-                            saleItemsMap.Remove(existingSaleItem.ItemId);
-                            _context.SaleItems.Remove(existingSaleItem);
+                            // Mark for removal later so exchange processing still works
+                            itemsToRemove.Add(existingSaleItem);
                         }
                         else
                         {
@@ -796,7 +821,6 @@ namespace InventoryManagement.Services.Sales
                             existingSaleItem.TotalPrice = existingSaleItem.UnitPrice * newQty;
                         }
                     }
-                    // Quantity increase
                     else if (qtyDelta > 0)
                     {
                         if (itemEntity.Quantity < qtyDelta)
@@ -850,6 +874,13 @@ namespace InventoryManagement.Services.Sales
                             saleItemsMap[exchangeItemEntity.Id] = newSaleItem;
                         }
                     }
+                }
+
+                // Remove fully returned items AFTER exchanges are processed
+                foreach (var item in itemsToRemove)
+                {
+                    saleItemsMap.Remove(item.ItemId);
+                    _context.SaleItems.Remove(item);
                 }
 
                 // Apply stock adjustments
