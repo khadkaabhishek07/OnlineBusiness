@@ -694,12 +694,9 @@ namespace InventoryManagement.Services.Sales
         {
             // Validate seller/user
             var seller = await _userManager.GetUserAsync(userPrincipal);
-            if (seller == null)
-            {
-                throw new UnauthorizedAccessException("User not found");
-            }
+            if (seller == null) throw new UnauthorizedAccessException("User not found");
 
-            // Get the existing sale with all related data
+            // Load sale + related data
             var sale = await _context.Sales
                 .Include(s => s.Store)
                 .Include(s => s.Customer)
@@ -708,136 +705,200 @@ namespace InventoryManagement.Services.Sales
                     .ThenInclude(si => si.Item)
                 .FirstOrDefaultAsync(s => s.Id == saleId);
 
-            if (sale == null)
-            {
-                throw new KeyNotFoundException("Sale not found");
-            }
+            if (sale == null) throw new KeyNotFoundException("Sale not found");
 
-            // Verify the user owns the store
+            // Verify user owns / can access the store
             await _storeService.GetStoreById(sale.StoreId, userPrincipal);
 
-            // Validate items
+            // Basic validation
             if (saleDto.Items == null || saleDto.Items.Count == 0)
-            {
                 throw new InvalidOperationException("At least one item must be specified for update");
-            }
 
-            // Validate discount if it's being updated
-            if (saleDto.DiscountType != sale.DiscountType || saleDto.DiscountValue != sale.DiscountValue)
+            // Discount validation
+            if (saleDto.DiscountType != DiscountType.None)
             {
-                if (saleDto.DiscountType != DiscountType.None)
-                {
-                    if (saleDto.DiscountValue <= 0)
-                    {
-                        throw new InvalidOperationException("Discount value must be positive");
-                    }
+                if (saleDto.DiscountValue <= 0)
+                    throw new InvalidOperationException("Discount value must be positive");
 
-                    if (saleDto.DiscountType == DiscountType.Percentage && saleDto.DiscountValue > 100)
-                    {
-                        throw new InvalidOperationException("Discount percentage cannot exceed 100%");
-                    }
-                }
+                if (saleDto.DiscountType == DiscountType.Percentage && saleDto.DiscountValue > 100)
+                    throw new InvalidOperationException("Discount percentage cannot exceed 100%");
             }
 
-            // Create a dictionary of existing sale items for quick lookup
+            // Map existing sale items for quick lookup
             var existingItemsDict = sale.SaleItems.ToDictionary(si => si.ItemId);
 
-            // Track changes to recalculate totals
-            decimal totalAmountChange = 0;
-            decimal totalCostChange = 0;
-            var itemsToProcess = new List<(SaleItem existingItem, SaleItemUpdateDto updateDto)>();
-
-            // Validate all updates before making any changes
+            // Validate incoming items before any DB changes
             foreach (var itemDto in saleDto.Items)
             {
-                if (!existingItemsDict.TryGetValue(itemDto.ItemId, out var existingItem))
-                {
+                if (!existingItemsDict.TryGetValue(itemDto.ItemId, out var existingSaleItem))
                     throw new KeyNotFoundException($"Item with ID {itemDto.ItemId} not found in original sale");
-                }
 
-                if (itemDto.OriginalQuantity != existingItem.Quantity)
-                {
-                    throw new InvalidOperationException($"Original quantity doesn't match for item {itemDto.ItemId}");
-                }
+                if (itemDto.OriginalQuantity != existingSaleItem.Quantity)
+                    throw new InvalidOperationException($"Original quantity mismatch for item {itemDto.ItemId}");
 
                 if (itemDto.NewQuantity < 0)
-                {
                     throw new InvalidOperationException($"New quantity cannot be negative for item {itemDto.ItemId}");
-                }
 
                 if (itemDto.IsReturned && itemDto.NewQuantity > itemDto.OriginalQuantity)
-                {
-                    throw new InvalidOperationException($"Cannot return more items than were originally purchased for item {itemDto.ItemId}");
-                }
+                    throw new InvalidOperationException($"Returned quantity cannot exceed original for item {itemDto.ItemId}");
 
                 if (itemDto.ExchangeItemId.HasValue && itemDto.ExchangeQuantity.HasValue)
                 {
                     if (itemDto.ExchangeQuantity <= 0)
-                    {
                         throw new InvalidOperationException("Exchange quantity must be positive");
-                    }
 
-                    // Verify exchange item exists in the same store
                     var exchangeItem = await _context.Items
                         .FirstOrDefaultAsync(i => i.Id == itemDto.ExchangeItemId.Value && i.StoreId == sale.StoreId);
 
                     if (exchangeItem == null)
-                    {
-                        throw new KeyNotFoundException($"Exchange item with ID {itemDto.ExchangeItemId} not found in store");
-                    }
+                        throw new KeyNotFoundException($"Exchange item {itemDto.ExchangeItemId} not found in store");
 
                     if (exchangeItem.Quantity < itemDto.ExchangeQuantity)
-                    {
-                        throw new InvalidOperationException($"Not enough quantity available for exchange item {exchangeItem.Name}. Available: {exchangeItem.Quantity}, Requested: {itemDto.ExchangeQuantity}");
-                    }
+                        throw new InvalidOperationException($"Not enough stock for exchange item {exchangeItem.Name}. Available: {exchangeItem.Quantity}, Requested: {itemDto.ExchangeQuantity}");
                 }
-
-                itemsToProcess.Add((existingItem, itemDto));
             }
 
-             // Process all updates in a transaction
+            // Start transaction
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // [Item processing code remains exactly the same]
+                decimal newTotalAmount = 0m;
 
-                // Update sale totals
-                sale.TotalAmount += totalAmountChange;
-                
-                // Validate total amount isn't negative after returns
-                if (sale.TotalAmount < 0)
+                // Stock adjustments: positive = increase stock, negative = decrease stock
+                var itemStockAdjustments = new Dictionary<Guid, int>();
+                var saleItemsMap = sale.SaleItems.ToDictionary(si => si.ItemId);
+
+                foreach (var updateDto in saleDto.Items)
                 {
-                    throw new InvalidOperationException("Total amount cannot be negative after returns");
+                    var existingSaleItem = saleItemsMap[updateDto.ItemId];
+                    var itemEntity = existingSaleItem.Item;
+
+                    int originalQty = updateDto.OriginalQuantity;
+                    int newQty = updateDto.NewQuantity;
+                    int qtyDelta = newQty - originalQty;
+
+                    // Returns
+                    if (qtyDelta < 0)
+                    {
+                        int returnedQty = -qtyDelta;
+                        if (!itemStockAdjustments.ContainsKey(itemEntity.Id))
+                            itemStockAdjustments[itemEntity.Id] = 0;
+                        itemStockAdjustments[itemEntity.Id] += returnedQty;
+
+                        if (newQty == 0)
+                        {
+                            saleItemsMap.Remove(existingSaleItem.ItemId);
+                            _context.SaleItems.Remove(existingSaleItem);
+                        }
+                        else
+                        {
+                            existingSaleItem.Quantity = newQty;
+                            existingSaleItem.TotalPrice = existingSaleItem.UnitPrice * newQty;
+                        }
+                    }
+                    // Quantity increase
+                    else if (qtyDelta > 0)
+                    {
+                        if (itemEntity.Quantity < qtyDelta)
+                            throw new InvalidOperationException($"Not enough stock for item {itemEntity.Name}. Available: {itemEntity.Quantity}, Requested additional: {qtyDelta}");
+
+                        if (!itemStockAdjustments.ContainsKey(itemEntity.Id))
+                            itemStockAdjustments[itemEntity.Id] = 0;
+                        itemStockAdjustments[itemEntity.Id] -= qtyDelta;
+
+                        existingSaleItem.Quantity = newQty;
+                        existingSaleItem.TotalPrice = existingSaleItem.UnitPrice * newQty;
+                    }
+
+                    // Exchanges
+                    if (updateDto.ExchangeItemId.HasValue && updateDto.ExchangeQuantity.HasValue)
+                    {
+                        var exchangeItemId = updateDto.ExchangeItemId.Value;
+                        var exchangeQty = updateDto.ExchangeQuantity.Value;
+
+                        var exchangeItemEntity = await _context.Items
+                            .FirstOrDefaultAsync(i => i.Id == exchangeItemId && i.StoreId == sale.StoreId);
+
+                        if (exchangeItemEntity == null)
+                            throw new KeyNotFoundException($"Exchange item {exchangeItemId} not found in store");
+
+                        if (exchangeItemEntity.Quantity < exchangeQty)
+                            throw new InvalidOperationException($"Not enough stock for exchange item {exchangeItemEntity.Name}. Available: {exchangeItemEntity.Quantity}, Requested: {exchangeQty}");
+
+                        if (!itemStockAdjustments.ContainsKey(exchangeItemEntity.Id))
+                            itemStockAdjustments[exchangeItemEntity.Id] = 0;
+                        itemStockAdjustments[exchangeItemEntity.Id] -= exchangeQty;
+
+                        if (saleItemsMap.TryGetValue(exchangeItemEntity.Id, out var existingExchangeSaleItem))
+                        {
+                            existingExchangeSaleItem.Quantity += exchangeQty;
+                            existingExchangeSaleItem.TotalPrice = existingExchangeSaleItem.UnitPrice * existingExchangeSaleItem.Quantity;
+                        }
+                        else
+                        {
+                            var newSaleItem = new SaleItem
+                            {
+                                Id = Guid.NewGuid(),
+                                SaleId = sale.Id,
+                                ItemId = exchangeItemEntity.Id,
+                                Item = exchangeItemEntity,
+                                Quantity = exchangeQty,
+                                UnitPrice = exchangeItemEntity.Price,
+                                TotalPrice = exchangeItemEntity.Price * exchangeQty
+                            };
+                            await _context.SaleItems.AddAsync(newSaleItem);
+                            saleItemsMap[exchangeItemEntity.Id] = newSaleItem;
+                        }
+                    }
                 }
 
-                // Handle discount changes
+                // Apply stock adjustments
+                foreach (var kv in itemStockAdjustments)
+                {
+                    var itemId = kv.Key;
+                    var delta = kv.Value;
+                    var item = await _context.Items.FirstOrDefaultAsync(i => i.Id == itemId);
+                    if (item == null) throw new KeyNotFoundException($"Item {itemId} not found during stock update");
+
+                    var newStock = item.Quantity + delta;
+                    if (newStock < 0)
+                        throw new InvalidOperationException($"Stock for item {item.Name} would go negative");
+
+                    item.Quantity = newStock;
+                    _context.Items.Update(item);
+                }
+
+                // Recalculate totals
+                foreach (var si in saleItemsMap.Values)
+                {
+                    si.TotalPrice = si.UnitPrice * si.Quantity;
+                    newTotalAmount += si.TotalPrice;
+                    _context.SaleItems.Update(si);
+                }
+
+                sale.TotalAmount = newTotalAmount;
                 sale.DiscountType = saleDto.DiscountType;
                 sale.DiscountValue = saleDto.DiscountValue;
-                
-                // Recalculate discount amount based on new total and discount type
-                if (saleDto.DiscountType == DiscountType.Percentage)
+
+                if (sale.DiscountType == DiscountType.Percentage)
                 {
-                    sale.DiscountAmount = sale.TotalAmount * (saleDto.DiscountValue / 100m);
+                    sale.DiscountAmount = sale.TotalAmount * (sale.DiscountValue / 100m);
                 }
-                else if (saleDto.DiscountType == DiscountType.FixedAmount)
+                else if (sale.DiscountType == DiscountType.FixedAmount)
                 {
-                    // Re-validate fixed amount discount after item changes
-                    if (saleDto.DiscountValue > sale.TotalAmount)
-                    {
-                        throw new InvalidOperationException($"Discount amount ({saleDto.DiscountValue}) cannot exceed total amount ({sale.TotalAmount})");
-                    }
-                    sale.DiscountAmount = saleDto.DiscountValue;
+                    if (sale.DiscountValue > sale.TotalAmount)
+                        throw new InvalidOperationException($"Discount amount ({sale.DiscountValue}) cannot exceed total amount ({sale.TotalAmount})");
+                    sale.DiscountAmount = sale.DiscountValue;
                 }
                 else
                 {
-                    sale.DiscountAmount = 0;
+                    sale.DiscountAmount = 0m;
                 }
-                
-                // Handle case where all items were returned
-                if (sale.TotalAmount == 0)
+
+                if (sale.TotalAmount == 0m)
                 {
-                    sale.DiscountAmount = 0;
-                    sale.DiscountedTotalPrice = 0;
+                    sale.DiscountAmount = 0m;
+                    sale.DiscountedTotalPrice = 0m;
                 }
                 else
                 {
@@ -858,7 +919,7 @@ namespace InventoryManagement.Services.Sales
                 await transaction.RollbackAsync();
                 throw;
             }
-        }        
+        }
         public static class NumberToWordsConverter
         {
             private static readonly string[] Units = { "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", 
