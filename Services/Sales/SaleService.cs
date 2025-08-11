@@ -766,54 +766,13 @@ namespace InventoryManagement.Services.Sales
                 // Process each item update
                 foreach (var itemUpdate in saleDto.Items)
                 {
-                    // Find the existing sale item
-                    var existingSaleItem = sale.SaleItems.FirstOrDefault(si => si.ItemId == itemUpdate.ItemId);
-                    if (existingSaleItem == null)
-                    {
-                        throw new KeyNotFoundException($"Item with ID {itemUpdate.ItemId} not found in the original sale");
-                    }
-
-                    // Validate quantities
-                    if (itemUpdate.NewQuantity < 0)
-                    {
-                        throw new InvalidOperationException($"Quantity cannot be negative for item {existingSaleItem.Item.Name}");
-                    }
-
-                    if (itemUpdate.OriginalQuantity != existingSaleItem.Quantity)
-                    {
-                        throw new InvalidOperationException($"Original quantity doesn't match for item {existingSaleItem.Item.Name}");
-                    }
-
-                    // Calculate quantity difference
-                    int quantityDifference = itemUpdate.NewQuantity - itemUpdate.OriginalQuantity;
-
-                    // Handle item return or exchange
-                    if (itemUpdate.IsReturned || quantityDifference < 0)
-                    {
-                        // Return scenario - add quantity back to stock
-                        int returnQuantity = itemUpdate.IsReturned 
-                            ? itemUpdate.OriginalQuantity - itemUpdate.NewQuantity 
-                            : Math.Abs(quantityDifference);
-
-                        existingSaleItem.Item.Quantity += returnQuantity;
-                        existingSaleItem.Item.UpdatedAt = DateTime.UtcNow;
-
-                        // Remove the sale item if all quantities are returned
-                        if (itemUpdate.NewQuantity == 0)
-                        {
-                            _context.SaleItems.Remove(existingSaleItem);
-                            totalAmountChange -= existingSaleItem.TotalPrice;
-                            totalCostChange -= existingSaleItem.Item.CostPrice * existingSaleItem.Quantity;
-                            continue;
-                        }
-                    }
-
-                    // Handle exchange
+                    // Handle exchange items (new items being added)
                     if (itemUpdate.ExchangeItemId.HasValue && itemUpdate.ExchangeQuantity.HasValue)
                     {
-                        if (itemUpdate.ExchangeQuantity <= 0)
+                        // Skip if this is an exchange item that wasn't in the original sale
+                        if (itemUpdate.OriginalQuantity == 0 && !sale.SaleItems.Any(si => si.ItemId == itemUpdate.ItemId))
                         {
-                            throw new InvalidOperationException("Exchange quantity must be positive");
+                            continue;
                         }
 
                         // Get the exchange item
@@ -854,6 +813,55 @@ namespace InventoryManagement.Services.Sales
                                 Item = exchangeItem
                             };
                             sale.SaleItems.Add(newSaleItem);
+                            _context.SaleItems.Add(newSaleItem);
+                        }
+
+                        // Skip further processing for exchange-only items
+                        if (itemUpdate.OriginalQuantity == 0)
+                        {
+                            continue;
+                        }
+                    }
+
+                    // Find the existing sale item (skip if this is a new exchange item)
+                    var existingSaleItem = sale.SaleItems.FirstOrDefault(si => si.ItemId == itemUpdate.ItemId);
+                    if (existingSaleItem == null)
+                    {
+                        throw new KeyNotFoundException($"Item with ID {itemUpdate.ItemId} not found in the original sale");
+                    }
+
+                    // Validate quantities
+                    if (itemUpdate.NewQuantity < 0)
+                    {
+                        throw new InvalidOperationException($"Quantity cannot be negative for item {existingSaleItem.Item.Name}");
+                    }
+
+                    if (itemUpdate.OriginalQuantity != existingSaleItem.Quantity)
+                    {
+                        throw new InvalidOperationException($"Original quantity doesn't match for item {existingSaleItem.Item.Name}");
+                    }
+
+                    // Calculate quantity difference
+                    int quantityDifference = itemUpdate.NewQuantity - itemUpdate.OriginalQuantity;
+
+                    // Handle item return or exchange
+                    if (itemUpdate.IsReturned || quantityDifference < 0)
+                    {
+                        // Return scenario - add quantity back to stock
+                        int returnQuantity = itemUpdate.IsReturned 
+                            ? itemUpdate.OriginalQuantity - itemUpdate.NewQuantity 
+                            : Math.Abs(quantityDifference);
+
+                        existingSaleItem.Item.Quantity += returnQuantity;
+                        existingSaleItem.Item.UpdatedAt = DateTime.UtcNow;
+
+                        // Remove the sale item if all quantities are returned
+                        if (itemUpdate.NewQuantity == 0)
+                        {
+                            _context.SaleItems.Remove(existingSaleItem);
+                            totalAmountChange -= existingSaleItem.TotalPrice;
+                            totalCostChange -= existingSaleItem.Item.CostPrice * existingSaleItem.Quantity;
+                            continue;
                         }
                     }
 
@@ -925,7 +933,7 @@ namespace InventoryManagement.Services.Sales
                 await transaction.RollbackAsync();
                 throw;
             }
-        }
+        }        
         public static class NumberToWordsConverter
         {
             private static readonly string[] Units = { "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", 
