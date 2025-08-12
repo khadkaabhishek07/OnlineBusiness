@@ -230,6 +230,7 @@ namespace InventoryManagement.Services.Sales
                 StoreName = s.Store.Name,
                 CustomerId = s.CustomerId,
                 CustomerName = $"{s.Customer.FirstName} {s.Customer.LastName}",
+                CustomerPhone = s.Customer.PhoneNumber,
                 SellerId = s.SellerId,
                 SellerName = $"{s.Seller.FirstName} {s.Seller.LastName}",
                 PaymentMethod = s.PaymentMethod,
