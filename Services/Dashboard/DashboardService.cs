@@ -77,6 +77,7 @@ namespace InventoryManagement.Services.Dashboard
             // Get items created in the date range and their total cost price
             var itemsCreatedInPeriod = await _context.Items
                 .Where(i => i.StoreId == storeId && 
+                            !i.IsDeleted &&
                            i.CreatedAt >= startDate && 
                            i.CreatedAt <= endDate)
                 .ToListAsync();
