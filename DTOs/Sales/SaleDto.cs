@@ -55,7 +55,6 @@ namespace InventoryManagement.DTOs.Sales
         public string CustomerPhone { get; set; }
         public string SellerId { get; set; }
         public string SellerName { get; set; }
-        public decimal TotalSalesAmount { get; set; }
         public PaymentMethod PaymentMethod { get; set; }
         public List<SaleItemResponseDto> Items { get; set; }
     }
@@ -99,5 +98,11 @@ namespace InventoryManagement.DTOs.Sales
         public PaymentMethod PaymentMethod { get; set; }
         public DiscountType DiscountType { get; set; }  
         public decimal DiscountValue { get; set; }
+    }
+    
+    public class SalesByStoreResponseDto
+    {
+        public IEnumerable<SaleResponseDto> Sales { get; set; }
+        public decimal TotalSalesAmount { get; set; }
     }
 }

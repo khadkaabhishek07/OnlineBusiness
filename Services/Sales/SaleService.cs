@@ -186,7 +186,7 @@ namespace InventoryManagement.Services.Sales
             return await GetSaleById(sale.Id, userPrincipal);
         }
 
-        public async Task<IEnumerable<SaleResponseDto>> GetSalesByStore(
+        public async Task<SalesByStoreResponseDto> GetSalesByStore(
         Guid storeId, 
         ClaimsPrincipal userPrincipal,
         DateTime? date = null)
@@ -215,43 +215,46 @@ namespace InventoryManagement.Services.Sales
                         .ThenInclude(i => i.Category)
                 .OrderByDescending(s => s.SaleDate)
                 .ToListAsync();
-            
+
             // Calculate total sales amount
             decimal totalSalesAmount = sales.Sum(s => s.DiscountedTotalPrice);
 
-            return sales.Select(s => new SaleResponseDto
+            return new SalesByStoreResponseDto
             {
-                Id = s.Id,
-                SaleDate = s.SaleDate,
-                TotalAmount = s.TotalAmount,
-                DiscountedTotalPrice = s.DiscountedTotalPrice,
-                DiscountAmount = s.DiscountAmount,
-                DiscountType = s.DiscountType,
-                DiscountValue = s.DiscountValue,
-                Notes = s.Notes,
-                StoreId = s.StoreId,
-                StoreName = s.Store.Name,
-                CustomerId = s.CustomerId,
-                CustomerName = $"{s.Customer.FirstName} {s.Customer.LastName}",
-                CustomerPhone = s.Customer.PhoneNumber,
-                SellerId = s.SellerId,
-                SellerName = $"{s.Seller.FirstName} {s.Seller.LastName}",
-                TotalSalesAmount = totalSalesAmount,
-                PaymentMethod = s.PaymentMethod,
-                Items = s.SaleItems.Select(si => new SaleItemResponseDto
+                Sales = sales.Select(s => new SaleResponseDto
                 {
-                    ItemId = si.ItemId,
-                    ItemName = si.Item.Name,
-                    ItemDescription = si.Item.Description,
-                    CategoryName = si.Item.Category?.Name,
-                    Quantity = si.Quantity,
-                    UnitPrice = si.UnitPrice,
-                    TotalPrice = si.TotalPrice,
-                    CostPrice = si.Item.CostPrice,
-                    ProfitMarginPercentage = si.Item.ProfitMarginPercentage,
-                    StorageLocation = si.Item.StorageLocation
-                }).ToList()
-            });
+                    Id = s.Id,
+                    SaleDate = s.SaleDate,
+                    TotalAmount = s.TotalAmount,
+                    DiscountedTotalPrice = s.DiscountedTotalPrice,
+                    DiscountAmount = s.DiscountAmount,
+                    DiscountType = s.DiscountType,
+                    DiscountValue = s.DiscountValue,
+                    Notes = s.Notes,
+                    StoreId = s.StoreId,
+                    StoreName = s.Store.Name,
+                    CustomerId = s.CustomerId,
+                    CustomerName = $"{s.Customer.FirstName} {s.Customer.LastName}",
+                    CustomerPhone = s.Customer.PhoneNumber,
+                    SellerId = s.SellerId,
+                    SellerName = $"{s.Seller.FirstName} {s.Seller.LastName}",
+                    PaymentMethod = s.PaymentMethod,
+                    Items = s.SaleItems.Select(si => new SaleItemResponseDto
+                    {
+                        ItemId = si.ItemId,
+                        ItemName = si.Item.Name,
+                        ItemDescription = si.Item.Description,
+                        CategoryName = si.Item.Category?.Name,
+                        Quantity = si.Quantity,
+                        UnitPrice = si.UnitPrice,
+                        TotalPrice = si.TotalPrice,
+                        CostPrice = si.Item.CostPrice,
+                        ProfitMarginPercentage = si.Item.ProfitMarginPercentage,
+                        StorageLocation = si.Item.StorageLocation
+                    }).ToList()
+                }),
+                TotalSalesAmount = totalSalesAmount
+            };
         }
 
         public async Task<SaleResponseDto> GetSaleById(Guid id, ClaimsPrincipal userPrincipal)
