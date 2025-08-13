@@ -93,13 +93,26 @@ namespace InventoryManagement.Services.Stores
                 throw new KeyNotFoundException("Store not found or you don't have permission to update it");
             }
 
+            // Store old values
+            var oldPAN = store.PAN;
+            var oldPhone = store.Phone;
+
             _mapper.Map(storeDto, store);
+
+            // Keep old values if not provided
+            if (string.IsNullOrWhiteSpace(storeDto.PAN))
+                store.PAN = oldPAN;
+
+            if (string.IsNullOrWhiteSpace(storeDto.Phone))
+                store.Phone = oldPhone;
+
             store.CreatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
 
             return _mapper.Map<StoreDto>(store);
         }
+
 
         public async Task DeleteStore(Guid id, ClaimsPrincipal userPrincipal)
         {

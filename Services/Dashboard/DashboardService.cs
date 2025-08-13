@@ -55,6 +55,9 @@ namespace InventoryManagement.Services.Dashboard
 
         public async Task<SalesStatsDto> GetSalesStats(Guid storeId, DateTime startDate, DateTime endDate, ClaimsPrincipal userPrincipal)
         {
+            startDate = startDate.AddHours(-5).AddMinutes(-45);
+            endDate = endDate.AddHours(-5).AddMinutes(-45);
+            
             // Verify the user owns the store
             await _storeService.GetStoreById(storeId, userPrincipal);
 
