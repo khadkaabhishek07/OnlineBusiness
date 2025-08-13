@@ -211,9 +211,9 @@ namespace InventoryManagement.Services.Customers
             {
                 customer.Email = null;
                 customer.NormalizedEmail = null;
-                customer.UserName = $"user_{DateTime.UtcNow:yyyyMMddHHmmss}_{customer.Id.Replace("-", "")}";
-                customer.NormalizedUserName = customer.UserName.ToUpperInvariant();
             }
+            customer.UserName = $"user_{DateTime.UtcNow:yyyyMMddHHmmss}_{customer.Id.Replace("-", "")}";
+            customer.NormalizedUserName = customer.UserName.ToUpperInvariant();
 
             // Direct update without transaction
             _context.Users.Update(customer);
