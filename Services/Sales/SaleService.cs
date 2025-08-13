@@ -762,18 +762,23 @@ namespace InventoryManagement.Services.Sales
                 foreach (var updateItem in saleDto.Items)
                 {
                     var existsInSale = existingSaleItems.TryGetValue(updateItem.ItemId, out var existingSaleItem);
-
                     var item = await _context.Items.FindAsync(updateItem.ItemId);
+                    
                     if (item == null)
                         throw new KeyNotFoundException($"Item with ID {updateItem.ItemId} not found");
 
                     if (updateItem.NewQuantity < 0)
                         throw new InvalidOperationException($"Quantity cannot be negative for item {item.Name}");
 
-                    int quantityChange = existsInSale ? updateItem.NewQuantity - existingSaleItem.Quantity : updateItem.NewQuantity;
-
-                    if (quantityChange > 0 && item.Quantity < quantityChange)
-                        throw new InvalidOperationException($"Not enough stock for item {item.Name}. Available: {item.Quantity}, Requested additional: {quantityChange}");
+                    if (existsInSale)
+                    {
+                        if (updateItem.NewQuantity > existingSaleItem.Quantity && item.Quantity < (updateItem.NewQuantity - existingSaleItem.Quantity))
+                            throw new InvalidOperationException($"Not enough stock for item {item.Name}. Available: {item.Quantity}, Requested additional: {updateItem.NewQuantity - existingSaleItem.Quantity}");
+                    }
+                    else if (updateItem.NewQuantity > 0 && item.Quantity < updateItem.NewQuantity)
+                    {
+                        throw new InvalidOperationException($"Not enough stock for item {item.Name}. Available: {item.Quantity}, Requested: {updateItem.NewQuantity}");
+                    }
 
                     if (updateItem.ExchangeItemId.HasValue && updateItem.ExchangeQuantity.HasValue)
                     {
@@ -798,10 +803,7 @@ namespace InventoryManagement.Services.Sales
                     }
                 }
 
-                // Track removed items' total value to properly adjust the sale total
-                decimal removedItemsTotal = 0;
-
-                // UPDATE PASS
+                // UPDATE PASS - Process all item changes first
                 foreach (var updateItem in saleDto.Items)
                 {
                     var existsInSale = existingSaleItems.TryGetValue(updateItem.ItemId, out var existingSaleItem);
@@ -809,57 +811,36 @@ namespace InventoryManagement.Services.Sales
 
                     if (existsInSale)
                     {
-                        int quantityChange = updateItem.NewQuantity - existingSaleItem.Quantity;
-
-                        if (quantityChange < 0)
+                        if (updateItem.NewQuantity == 0)
                         {
-                            item.Quantity += (-quantityChange);
-                            item.UpdatedAt = DateTime.UtcNow;
-
-                            if (updateItem.NewQuantity == 0)
-                            {
-                                // Track the value of completely removed items
-                                removedItemsTotal += existingSaleItem.TotalPrice;
-                                _context.SaleItems.Remove(existingSaleItem);
-                            }
-                            else
-                            {
-                                existingSaleItem.Quantity = updateItem.NewQuantity;
-                                existingSaleItem.TotalPrice = existingSaleItem.UnitPrice * updateItem.NewQuantity;
-                            }
+                            // Completely remove the item
+                            _context.SaleItems.Remove(existingSaleItem);
+                            item.Quantity += existingSaleItem.Quantity; // Restore stock
                         }
-                        else if (quantityChange > 0)
+                        else if (updateItem.NewQuantity != existingSaleItem.Quantity)
                         {
-                            item.Quantity -= quantityChange;
-                            item.UpdatedAt = DateTime.UtcNow;
-
+                            // Adjust quantity
+                            int difference = updateItem.NewQuantity - existingSaleItem.Quantity;
                             existingSaleItem.Quantity = updateItem.NewQuantity;
                             existingSaleItem.TotalPrice = existingSaleItem.UnitPrice * updateItem.NewQuantity;
+                            item.Quantity -= difference; // Adjust stock
                         }
+                        item.UpdatedAt = DateTime.UtcNow;
                     }
                     else if (updateItem.NewQuantity > 0)
                     {
+                        // Add new item to sale
+                        var newSaleItem = new SaleItem
+                        {
+                            ItemId = updateItem.ItemId,
+                            Quantity = updateItem.NewQuantity,
+                            UnitPrice = item.Price,
+                            TotalPrice = item.Price * updateItem.NewQuantity,
+                            SaleId = sale.Id
+                        };
+                        _context.SaleItems.Add(newSaleItem);
                         item.Quantity -= updateItem.NewQuantity;
                         item.UpdatedAt = DateTime.UtcNow;
-
-                        var existingSaleItemForNew = sale.SaleItems.FirstOrDefault(si => si.ItemId == updateItem.ItemId);
-                        if (existingSaleItemForNew != null)
-                        {
-                            existingSaleItemForNew.Quantity += updateItem.NewQuantity;
-                            existingSaleItemForNew.TotalPrice = existingSaleItemForNew.UnitPrice * existingSaleItemForNew.Quantity;
-                        }
-                        else
-                        {
-                            var newSaleItem = new SaleItem
-                            {
-                                ItemId = updateItem.ItemId,
-                                Quantity = updateItem.NewQuantity,
-                                UnitPrice = item.Price,
-                                TotalPrice = item.Price * updateItem.NewQuantity,
-                                SaleId = sale.Id
-                            };
-                            _context.SaleItems.Add(newSaleItem);
-                        }
                     }
                 }
 
@@ -888,15 +869,17 @@ namespace InventoryManagement.Services.Sales
                 sale.DiscountType = saleDto.DiscountType;
                 sale.DiscountValue = saleDto.DiscountValue;
 
-                // Get fresh list of all sale items including newly added ones
-                var updatedSaleItems = await _context.SaleItems
+                // Force immediate changes to be saved so we can calculate accurate totals
+                await _context.SaveChangesAsync();
+
+                // Now get fresh totals including all changes
+                var currentSaleItems = await _context.SaleItems
                     .Where(si => si.SaleId == sale.Id)
                     .Include(si => si.Item)
                     .ToListAsync();
 
-                // Calculate totals - this now properly includes new items and excludes removed ones
-                decimal totalAmount = updatedSaleItems.Sum(si => si.TotalPrice);
-                decimal totalCost = updatedSaleItems.Sum(si => si.Item.CostPrice * si.Quantity);
+                decimal totalAmount = currentSaleItems.Sum(si => si.TotalPrice);
+                decimal totalCost = currentSaleItems.Sum(si => si.Item.CostPrice * si.Quantity);
 
                 // Calculate discount
                 decimal discountAmount = 0;
@@ -906,9 +889,7 @@ namespace InventoryManagement.Services.Sales
                 }
                 else if (saleDto.DiscountType == DiscountType.FixedAmount)
                 {
-                    if (saleDto.DiscountValue > totalAmount)
-                        throw new InvalidOperationException($"Discount amount ({saleDto.DiscountValue}) cannot exceed total amount ({totalAmount})");
-                    discountAmount = saleDto.DiscountValue;
+                    discountAmount = Math.Min(saleDto.DiscountValue, totalAmount);
                 }
 
                 // Update sale totals
