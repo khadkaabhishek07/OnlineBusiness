@@ -368,11 +368,13 @@ namespace InventoryManagement.Services.Items
             // Apply date filtering if dates are provided
             if (fromDate.HasValue)
             {
+                fromDate= fromDate.Value.Date.AddHours(-5).AddMinutes(-45);
                 query = query.Where(i => i.CreatedAt >= fromDate.Value);
             }
     
             if (toDate.HasValue)
             {
+                toDate = toDate.Value.Date.AddHours(-5).AddMinutes(-45);
                 query = query.Where(i => i.CreatedAt < toDate.Value);
             }
 
