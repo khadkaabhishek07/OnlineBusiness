@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.IdentityModel.Tokens;
 
 namespace InventoryManagement.Services.ECommerce
 {
@@ -36,12 +37,12 @@ namespace InventoryManagement.Services.ECommerce
         public async Task<IEnumerable<ItemDto>> GetShopItemsByStore(Guid storeId)
         {
             var items = await _context.Items
-                .Where(i => i.StoreId == storeId && !i.IsDeleted)
+                .Where(i => i.StoreId == storeId && !i.IsDeleted && i.Images.Any())
                 .Include(i => i.Category)
                 .Include(i => i.Attributes)
                 .Include(i => i.Images)
                 .ToListAsync();
-
+        
             return MapItemsToDtos(items);
         }
 
