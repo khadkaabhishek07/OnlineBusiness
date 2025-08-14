@@ -59,6 +59,13 @@ namespace InventoryManagement.Services.Stickers
                     .FirstOrDefault(a => a.AttributeName.Trim().Equals("size", StringComparison.OrdinalIgnoreCase) 
                                          || a.AttributeName.Trim().Equals("sizes", StringComparison.OrdinalIgnoreCase))
                     ?.AttributeValue ?? "";
+                
+                var color = item.Attributes
+                    .FirstOrDefault(a => a.AttributeName.Trim().Equals("color", StringComparison.OrdinalIgnoreCase) 
+                                         || a.AttributeName.Trim().Equals("colors", StringComparison.OrdinalIgnoreCase)
+                                        || a.AttributeName.Trim().Equals("colour", StringComparison.OrdinalIgnoreCase)
+                                         || a.AttributeName.Trim().Equals("colours", StringComparison.OrdinalIgnoreCase))
+                    ?.AttributeValue ?? "";
 
                 
                 for (int i = 0; i < item.Quantity; i++)
@@ -68,6 +75,7 @@ namespace InventoryManagement.Services.Stickers
                         Barcode = GetBarcodeFromId(item.Id),
                         ItemName = item.Name,
                         Size = size,
+                        Color = color,
                         Price = $"Rs. {item.Price:0.##}",
                         StorageLocation = item.StorageLocation.ToString(),
                         StoreName = storeName
@@ -142,7 +150,7 @@ namespace InventoryManagement.Services.Stickers
                                     var safeName = string.IsNullOrWhiteSpace(sticker.ItemName) ? "" : sticker.ItemName;
                                     var trimmedName = safeName.Length > 18 ? safeName.Substring(0, 18) : safeName;
 
-                                    text.Span(trimmedName)
+                                    text.Span($"{trimmedName} ({sticker.Color})")
                                         .Bold()
                                         .FontSize(6);
                                 });
