@@ -115,11 +115,10 @@ namespace InventoryManagement.Services.Stickers
         private void ConfigurePage(PageDescriptor page)
         {
             page.Size(PageSizes.A4);
-            //page.Margin(5, Unit.Millimetre);
-            page.MarginTop(8.8f, Unit.Millimetre);
-            page.MarginLeft(4, Unit.Millimetre);
-            page.MarginBottom(2, Unit.Millimetre);
-            page.MarginRight(4, Unit.Millimetre);
+            page.MarginTop(4, Unit.Millimetre);
+            page.MarginLeft(2, Unit.Millimetre);
+            page.MarginBottom(0, Unit.Millimetre);
+            page.MarginRight(2, Unit.Millimetre);
             page.PageColor(Colors.White);
             page.DefaultTextStyle(x => x.FontSize(8));
         }
@@ -128,8 +127,8 @@ namespace InventoryManagement.Services.Stickers
         {
             container.Grid(grid =>
             {
-                grid.VerticalSpacing(0.53f, Unit.Millimetre);
-                grid.HorizontalSpacing(1.05f, Unit.Millimetre);
+                grid.VerticalSpacing(1.65f, Unit.Millimetre);
+                grid.HorizontalSpacing(3.8f, Unit.Millimetre);
                 grid.Columns(5);
 
                 foreach (var sticker in stickers)
