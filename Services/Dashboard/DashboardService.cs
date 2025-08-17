@@ -88,7 +88,7 @@ namespace InventoryManagement.Services.Dashboard
             var stats = new SalesStatsDto
             {
                 TotalSales = sales.Count,
-                TotalRevenue = sales.Sum(s => s.TotalAmount),
+                TotalRevenue = sales.Sum(s => s.DiscountedTotalPrice),
                 AverageSaleAmount = sales.Any() ? sales.Average(s => s.TotalAmount) : 0,
                 TotalCostPrice = totalCostPrice,
                 TotalProfit = sales.Sum(s => s.TotalAmount) - totalCostPrice, // Calculate profit
