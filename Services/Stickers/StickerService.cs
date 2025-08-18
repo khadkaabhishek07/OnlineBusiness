@@ -147,7 +147,7 @@ namespace InventoryManagement.Services.Stickers
                                 row.RelativeItem(7).AlignLeft().Text(text =>
                                 {
                                     var safeName = string.IsNullOrWhiteSpace(sticker.ItemName) ? "" : sticker.ItemName;
-                                    var trimmedName = safeName.Length > 15 ? safeName.Substring(0, 15) : safeName;
+                                    var trimmedName = safeName.Length > 12 ? safeName.Substring(0, 12) : safeName;
 
                                     text.Span($"{trimmedName} ({sticker.Color})")
                                         .Bold()
