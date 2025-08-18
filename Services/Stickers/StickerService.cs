@@ -128,7 +128,7 @@ namespace InventoryManagement.Services.Stickers
             container.Grid(grid =>
             {
                 grid.VerticalSpacing(1.65f, Unit.Millimetre);
-                grid.HorizontalSpacing(5.35f, Unit.Millimetre);
+                grid.HorizontalSpacing(5.6f, Unit.Millimetre);
                 grid.Columns(5);
 
                 foreach (var sticker in stickers)
