@@ -117,7 +117,7 @@ namespace InventoryManagement.Services.Stickers
             page.Size(PageSizes.A4);
             page.MarginTop(6, Unit.Millimetre);
             page.MarginLeft(-1, Unit.Millimetre);
-            page.MarginBottom(-1, Unit.Millimetre);
+            page.MarginBottom(0, Unit.Millimetre);
             page.MarginRight(2, Unit.Millimetre);
             page.PageColor(Colors.White);
             page.DefaultTextStyle(x => x.FontSize(8));
@@ -133,7 +133,7 @@ namespace InventoryManagement.Services.Stickers
 
                 foreach (var sticker in stickers)
                 {
-                    grid.Item().Height(20.65f, Unit.Millimetre)
+                    grid.Item().Height(20.8f, Unit.Millimetre)
                         .Border(0) // Remove after testing
                         .PaddingTop(10)
                         .PaddingHorizontal(12f)
@@ -225,7 +225,7 @@ namespace InventoryManagement.Services.Stickers
                 Format = BarcodeFormat.CODE_128,
                 Options = new EncodingOptions
                 {
-                    Height = 20,  // Increased vertical size
+                    Height = 15,  // Increased vertical size
                     Width = 100,  // Increased horizontal size
                     Margin = 0,
                     PureBarcode = true
