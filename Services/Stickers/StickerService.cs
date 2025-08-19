@@ -186,7 +186,7 @@ namespace InventoryManagement.Services.Stickers
                                 .FontFamily(Fonts.Courier);
 
                             // Barcode Image
-                            column.Item().AlignCenter().Height(16)
+                            column.Item().AlignCenter().Height(15)
                                 .Element(e => BarcodeImage(e, sticker.Barcode));
 
                             // Last row: Size and Price
@@ -225,7 +225,7 @@ namespace InventoryManagement.Services.Stickers
                 Format = BarcodeFormat.CODE_128,
                 Options = new EncodingOptions
                 {
-                    Height = 15,  // Increased vertical size
+                    Height = 20,  // Increased vertical size
                     Width = 100,  // Increased horizontal size
                     Margin = 0,
                     PureBarcode = true
