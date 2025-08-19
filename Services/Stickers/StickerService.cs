@@ -117,7 +117,7 @@ namespace InventoryManagement.Services.Stickers
             page.Size(PageSizes.A4);
             page.MarginTop(6, Unit.Millimetre);
             page.MarginLeft(-1, Unit.Millimetre);
-            page.MarginBottom(0, Unit.Millimetre);
+            page.MarginBottom(-1, Unit.Millimetre);
             page.MarginRight(2, Unit.Millimetre);
             page.PageColor(Colors.White);
             page.DefaultTextStyle(x => x.FontSize(8));
@@ -133,7 +133,7 @@ namespace InventoryManagement.Services.Stickers
 
                 foreach (var sticker in stickers)
                 {
-                    grid.Item().Height(20.8f, Unit.Millimetre)
+                    grid.Item().Height(20.65f, Unit.Millimetre)
                         .Border(0) // Remove after testing
                         .PaddingTop(10)
                         .PaddingHorizontal(12f)
@@ -147,7 +147,7 @@ namespace InventoryManagement.Services.Stickers
                                 row.RelativeItem(7).AlignLeft().Text(text =>
                                 {
                                     var safeName = string.IsNullOrWhiteSpace(sticker.ItemName) ? "" : sticker.ItemName;
-                                    var trimmedName = safeName.Length > 11 ? safeName.Substring(0, 11) : safeName;
+                                    var trimmedName = safeName.Length > 12 ? safeName.Substring(0, 12) : safeName;
 
                                     // Trim color
                                     var safeColor = string.IsNullOrWhiteSpace(sticker.Color) ? "" : sticker.Color.Trim();
