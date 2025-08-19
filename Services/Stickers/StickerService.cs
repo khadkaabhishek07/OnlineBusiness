@@ -147,9 +147,27 @@ namespace InventoryManagement.Services.Stickers
                                 row.RelativeItem(7).AlignLeft().Text(text =>
                                 {
                                     var safeName = string.IsNullOrWhiteSpace(sticker.ItemName) ? "" : sticker.ItemName;
-                                    var trimmedName = safeName.Length > 12 ? safeName.Substring(0, 12) : safeName;
+                                    var trimmedName = safeName.Length > 13 ? safeName.Substring(0, 13) : safeName;
 
-                                    text.Span($"{trimmedName} ({sticker.Color})")
+                                    // Trim color
+                                    var safeColor = string.IsNullOrWhiteSpace(sticker.Color) ? "" : sticker.Color.Trim();
+                                    string trimmedColor;
+
+                                    var words = safeColor.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                                    if (words.Length == 1)
+                                    {
+                                        // Single word: take up to 5 chars
+                                        trimmedColor = words[0].Length > 5 ? words[0].Substring(0, 5) : words[0];
+                                    }
+                                    else
+                                    {
+                                        // Multiple words: 2 chars from each of first 2 words
+                                        var firstPart = words[0].Length >= 2 ? words[0].Substring(0, 2) : words[0];
+                                        var secondPart = words[1].Length >= 2 ? words[1].Substring(0, 2) : words[1];
+                                        trimmedColor = $"{firstPart} {secondPart}";
+                                    }
+
+                                    text.Span($"{trimmedName}({trimmedColor})")
                                         .Bold()
                                         .FontSize(6);
                                 });
