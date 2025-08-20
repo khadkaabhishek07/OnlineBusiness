@@ -515,7 +515,7 @@ namespace InventoryManagement.Services.Sales
                                     header.Cell().Element(CellStyle).Text("Item");
                                     header.Cell().Element(CellStyle).AlignRight().Text("Qty");
                                     header.Cell().Element(CellStyle).AlignRight().Text("Unit Price");
-                                    header.Cell().Element(CellStyle).AlignRight().Text("Total");
+                                    header.Cell().Element(CellStyle).AlignRight().Text("Amount");
 
                                     static IContainer CellStyle(IContainer container)
                                     {
