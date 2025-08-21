@@ -151,20 +151,24 @@ namespace InventoryManagement.Services.Stickers
 
                                     // Trim color
                                     var safeColor = string.IsNullOrWhiteSpace(sticker.Color) ? "" : sticker.Color.Trim();
-                                    string trimmedColor;
+                                    string trimmedColor = "";
 
-                                    var words = safeColor.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                                    if (words.Length == 1)
+                                    if (!string.IsNullOrWhiteSpace(safeColor))
                                     {
-                                        // Single word: take up to 5 chars
-                                        trimmedColor = words[0].Length > 5 ? words[0].Substring(0, 5) : words[0];
-                                    }
-                                    else
-                                    {
-                                        // Multiple words: 2 chars from each of first 2 words
-                                        var firstPart = words[0].Length >= 2 ? words[0].Substring(0, 2) : words[0];
-                                        var secondPart = words[1].Length >= 2 ? words[1].Substring(0, 2) : words[1];
-                                        trimmedColor = $"{firstPart} {secondPart}";
+                                        var words = safeColor.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+                                        if (words.Length == 1)
+                                        {
+                                            // Single word: take up to 5 chars
+                                            trimmedColor = words[0].Length > 5 ? words[0].Substring(0, 5) : words[0];
+                                        }
+                                        else if (words.Length >= 2)
+                                        {
+                                            // Multiple words: 2 chars from each of first 2 words
+                                            var firstPart = words[0].Length >= 2 ? words[0].Substring(0, 2) : words[0];
+                                            var secondPart = words[1].Length >= 2 ? words[1].Substring(0, 2) : words[1];
+                                            trimmedColor = $"{firstPart} {secondPart}";
+                                        }
                                     }
 
                                     text.Span($"{trimmedName}({trimmedColor})")
