@@ -76,7 +76,9 @@ namespace InventoryManagement.Services.AttributeDefinitions
             // Ensure "Color" or "Colors" come first
             var ordered = dtos
                 .OrderByDescending(d => d.DisplayName.Equals("Color", StringComparison.OrdinalIgnoreCase) 
-                                        || d.DisplayName.Equals("Colors", StringComparison.OrdinalIgnoreCase))
+                                        || d.DisplayName.Equals("Colors", StringComparison.OrdinalIgnoreCase)
+                                        || d.DisplayName.Equals("Colour", StringComparison.OrdinalIgnoreCase)
+                                        || d.DisplayName.Equals("Colours", StringComparison.OrdinalIgnoreCase))
                 .ThenBy(d => d.DisplayName);
 
             return ordered;

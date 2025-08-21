@@ -366,16 +366,22 @@ namespace InventoryManagement.Services.Items
                 .Where(i => i.StoreId == storeId && !i.IsDeleted); // Only non-deleted items
 
             // Apply date filtering if dates are provided
-            if (fromDate.HasValue)
+            if (fromDate.HasValue && toDate.HasValue)
             {
-                fromDate= fromDate.Value.Date.AddHours(-5).AddMinutes(-45);
-                query = query.Where(i => i.CreatedAt >= fromDate.Value);
+                var from = fromDate.Value.AddHours(-5).AddMinutes(-45);
+                var to = toDate.Value.AddHours(-5).AddMinutes(-45);
+
+                query = query.Where(i => i.CreatedAt >= from && i.CreatedAt <= to);
             }
-    
-            if (toDate.HasValue)
+            else if (fromDate.HasValue)
             {
-                toDate = toDate.Value.Date.AddHours(-5).AddMinutes(-45);
-                query = query.Where(i => i.CreatedAt <= toDate.Value);
+                var from = fromDate.Value.AddHours(-5).AddMinutes(-45);
+                query = query.Where(i => i.CreatedAt >= from);
+            }
+            else if (toDate.HasValue)
+            {
+                var to = toDate.Value.AddHours(-5).AddMinutes(-45);
+                query = query.Where(i => i.CreatedAt <= to);
             }
 
             var items = await query
