@@ -375,7 +375,7 @@ namespace InventoryManagement.Services.Items
             if (toDate.HasValue)
             {
                 toDate = toDate.Value.Date.AddHours(-5).AddMinutes(-45);
-                query = query.Where(i => i.CreatedAt < toDate.Value);
+                query = query.Where(i => i.CreatedAt <= toDate.Value);
             }
 
             var items = await query

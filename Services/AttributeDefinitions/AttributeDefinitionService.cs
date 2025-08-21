@@ -52,6 +52,17 @@ namespace InventoryManagement.Services.AttributeDefinitions
             return await GetAttributeDefinitionById(definition.Id, user);
         }
 
+        // public async Task<IEnumerable<AttributeDefinitionDto>> GetAttributeDefinitionsByStore(Guid storeId, ClaimsPrincipal user)
+        // {
+        //     await _storeService.GetStoreById(storeId, user);
+        //
+        //     var definitions = await _context.AttributeDefinitions
+        //         .Where(ad => ad.StoreId == storeId)
+        //         .ToListAsync();
+        //
+        //     return definitions.Select(d => ConvertToDto(d));
+        // }
+        
         public async Task<IEnumerable<AttributeDefinitionDto>> GetAttributeDefinitionsByStore(Guid storeId, ClaimsPrincipal user)
         {
             await _storeService.GetStoreById(storeId, user);
@@ -60,8 +71,17 @@ namespace InventoryManagement.Services.AttributeDefinitions
                 .Where(ad => ad.StoreId == storeId)
                 .ToListAsync();
 
-            return definitions.Select(d => ConvertToDto(d));
+            var dtos = definitions.Select(d => ConvertToDto(d));
+
+            // Ensure "Color" or "Colors" come first
+            var ordered = dtos
+                .OrderByDescending(d => d.DisplayName.Equals("Color", StringComparison.OrdinalIgnoreCase) 
+                                        || d.DisplayName.Equals("Colors", StringComparison.OrdinalIgnoreCase))
+                .ThenBy(d => d.DisplayName);
+
+            return ordered;
         }
+
 
         public async Task<AttributeDefinitionDto> GetAttributeDefinitionById(Guid id, ClaimsPrincipal user)
         {
